@@ -1,6 +1,7 @@
 <script setup>
 import { vClassToggle } from '../rail/classToggle.js';
 import UiPanelEdge from './UiPanelEdge.vue';
+import ArenaWindowControls from './ArenaWindowControls.vue';
 import UiPanelToggle from './UiPanelToggle.vue';
 
 // Core's panel, with a name, title, slots and v-model:collapsed. It draws Core's panel markup
@@ -31,6 +32,7 @@ const props = defineProps({
   scroll: { type: Boolean, default: false },
   /** The inner is a scroller the right rail keeps in view. */
   railScroller: { type: Boolean, default: false },
+  windowControls: { type: Boolean, default: false },
 });
 const emit = defineEmits(['update:collapsed']);
 </script>
@@ -70,6 +72,7 @@ const emit = defineEmits(['update:collapsed']);
         />
       </div>
       <slot />
+      <ArenaWindowControls v-if="props.windowControls" />
     </div>
   </component>
 </template>

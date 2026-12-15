@@ -1,0 +1,27 @@
+[Unit]
+Description=AlphaArena API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=true
+StateDirectory=alphaarena
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/alphaarena
+Environment=NODE_ENV=production
+Environment=ARENA_ORIGIN=https://alphaarena.store
+Environment=ARENA_PORT=4186
+Environment=ARENA_ACCOUNT_BACKEND=postgres
+Environment=ARENA_ACCOUNT_SCHEMA=arena_account
+EnvironmentFile=-/etc/alphaarena/runtime.env
+ExecStart=/usr/bin/env node /opt/alphaarena/current/api.mjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

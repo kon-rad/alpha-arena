@@ -1,0 +1,24 @@
+limit_req_zone $binary_remote_addr zone=alphaarena_api:4m rate=10r/s;
+server {
+    listen 80;
+    listen [::]:80;
+    server_name alphaarena.store www.alphaarena.store;
+    root /opt/alphaarena/current/site;
+    index index.html;
+    client_max_body_size 7m;
+    include /opt/alphaarena/current/browser-headers.conf;
+    location ^~ /.well-known/acme-challenge/ { root /var/www/letsencrypt; }
+    location ^~ /api/ {
+        limit_req zone=alphaarena_api burst=40 nodelay;
+        proxy_pass http://127.0.0.1:4186;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 100s;
+    }
+    location ^~ /mcp { return 404; }
+    location ~ /\. { return 404; }
+    location ~* \.(?:js|css|wasm|json|png|webp|svg|glb|woff2?)$ { try_files $uri =404; }
+    location / { try_files $uri $uri/ /index.html; }
+}

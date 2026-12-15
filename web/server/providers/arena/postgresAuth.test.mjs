@@ -60,3 +60,12 @@ test('invalid or expired timestamps are rejected before SQL is executed', async 
   await assert.rejects(auth.createChallenge({ now: 10, expiry: 10 }), /expire in the future/);
   await assert.rejects(auth.consumeChallenge({ now: 10, sessionExpiry: 10 }), /expire in the future/);
 });
+
+test('session values preserve SQLite number shapes for PostgreSQL bigint columns', async () => {
+  const sql = () => Promise.resolve([{ id: 'user', public: '1', revision: '3', chainId: '0x89' }]);
+  sql.begin = () => { throw new Error('unexpected transaction'); };
+  const auth = postgresAuth(sql);
+  assert.deepEqual(await auth.userForSession('token', 'https://arena.test', 100), {
+    id: 'user', public: 1, revision: 3, chainId: '0x89',
+  });
+});

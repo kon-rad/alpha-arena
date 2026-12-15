@@ -611,3 +611,24 @@ test('opening Data Layers in Cockpit hands the focus from the folded Contact car
   assert.equal(cockpit.contextCollapsed, true, 'Contact folds for it');
   assert.equal(document.activeElement?.id, 'cockpit-context-toggle');
 });
+
+
+test('View navigation opens a panel explicitly and keeps it open when selected again', (t) => {
+  document.body.innerHTML = `<aside id="left-panel-stack">
+    <div id="data-panel" data-panel-id="data-panel" class="collapsed"></div>
+    <div id="scene-panel" data-panel-id="scene-panel" class="collapsed"></div>
+  </aside>`;
+  const store = usePanelChromeStore(createPinia());
+  const chrome = panelChrome(store);
+  t.after(() => chrome.destroy());
+  chrome._leftPanelStack = document.getElementById('left-panel-stack');
+  for (const id of ['data-panel', 'scene-panel'])
+    followPanelState(store, id, document.getElementById(id));
+  store.act('open', 'data-panel');
+  assert.equal(store.panels['data-panel'].collapsed, false);
+  store.act('open', 'data-panel');
+  assert.equal(store.panels['data-panel'].collapsed, false);
+  store.act('open', 'scene-panel');
+  assert.equal(store.panels['data-panel'].collapsed, true);
+  assert.equal(store.panels['scene-panel'].collapsed, false);
+});

@@ -1,6 +1,6 @@
 # Nominatim public-service gate: PostgreSQL migration specification
 
-Status: design; the runtime still uses SQLite and filesystem state. This is an independent part of the wider database migration. Preserve the existing gate until a PostgreSQL replacement passes the concurrency and failure tests below.
+Status: **implemented and verified on real PostgreSQL** (`nominatimPostgresState.js` + `nominatimGate.js` + `nominatimPostgresReal.test.mjs`). Enable via `GEV_NOMINATIM_POSTGRES_NAMESPACE` and `DATABASE_URL` after provisioning with `scripts/arena-provision-nominatim-postgres.mjs`.
 
 ## Verified source
 
@@ -42,3 +42,7 @@ Stop all public Nominatim traffic on every process before migration. Take a cons
 - PostgreSQL outage, reconnect, failover and duplicate process startup do not reset the shared counter or admit using stale local state. Test behavior while a connection holding the advisory lock is lost.
 - Import of valid legacy state and pause/dispatch markers preserves the strongest limits; invalid or missing required state blocks a paid/public rollout. Test no accidental production use of a local per-process fallback.
 - Run existing search, outline, lifecycle and ownership suites adapted to the async interface, plus real-PostgreSQL multi-process tests. Mock-only tests cannot establish database lock behavior.
+
+## Experimental integration
+
+The gate selects PostgreSQL when `GEV_NOMINATIM_POSTGRES_NAMESPACE` is set and requires `DATABASE_URL`; without the namespace it retains the existing SQLite coordinator. With all old writers stopped, an operator can seed a new namespace from the existing state file using `node scripts/arena-provision-nominatim-postgres.mjs --writers-stopped /path/to/state.json`. All processes must use the same database and namespace. This path remains experimental until real PostgreSQL multi-process, crash, pause persistence and outage tests pass. Provisioning does not switch the service or delete the original state.

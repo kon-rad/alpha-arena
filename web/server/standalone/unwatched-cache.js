@@ -4,6 +4,7 @@
  */
 const RUNTIME_WRITE_GLOBS = Object.freeze([
   '**/.gev-cache/**',
+  '**/.arena-data/**',
   '**/.gev-logs/**',
 ]);
 

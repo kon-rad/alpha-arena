@@ -7,7 +7,7 @@ import { STREET_LEVEL_LAYER } from '../streetLevelEvents.js';
 import StreetLevelViewer from './panels/StreetLevelViewer.vue';
 import { storeToRefs } from 'pinia';
 import { formatNumber, t } from '../../i18n/index.js';
-import RailPanel from '../rail/RailPanel.vue';
+import ArenaDrawerPanel from '../rail/ArenaDrawerPanel.vue';
 import { vClassToggle } from '../rail/classToggle.js';
 import { useBhoteKoshiPanelStore } from '../stores/bhoteKoshiPanel.js';
 import { usePanelChromeStore } from '../stores/panelChrome.js';
@@ -22,6 +22,8 @@ import { useRadioStore } from '../stores/radio.js';
 import BhoteKoshiPanel from './panels/BhoteKoshiPanel.vue';
 import EntityCard from './panels/EntityCard.vue';
 import ArenaOverview from './panels/ArenaOverview.vue';
+import HandControlPanel from './panels/HandControlPanel.vue';
+import PredictionMarkets from './panels/PredictionMarkets.vue';
 import ViewContext from './panels/ViewContext.vue';
 import MissionDetail from './panels/MissionDetail.vue';
 import PinnedGrid from './panels/PinnedGrid.vue';
@@ -626,11 +628,6 @@ watch(searchAvailable, (available) => {
     (doc.getElementById(`context-tab-${tab.value}`) ?? contextScroller.value)?.focus({ preventScroll: true });
   });
 });
-function toggleSearch() {
-  if (contextSearchOpen.value) return closeContextSearch();
-  contextSearchOpen.value = true;
-  void nextTick(() => searchInput.value?.focus());
-}
 const searchHint = computed(() =>
   missionVisible.value && showInspect.value ? t('Search {name} and nearby', { name: missions.mission.title }) :
   entityCard.value && !missionSetAside.value && !cardSetAside.value && (!inlineCameraId.value || showInspect.value) ? t('Search {name} and nearby', { name: sayWords(entityCard.value.titleWords, entityCard.value.title) }) : t('Search what is in view'),
@@ -774,6 +771,72 @@ const panelSurface = computed(() =>
 watch(panelSurface, (surface) => { entityCards.panelSurface = surface; }, { immediate: true, flush: 'sync' });
 onBeforeUnmount(() => { entityCards.panelSurface = null; });
 const panelChrome = usePanelChromeStore();
+const drawerPage = ref('overview');
+const handControlOpen = ref(false);
+// The drawer stays anchored beside the menu while its left edge moves.
+const drawerWidth = ref(380);
+const drawerMinWidth = 280;
+function drawerMaxWidth() {
+  return Math.max(drawerMinWidth, (globalThis.innerWidth || 720) - 36 - 24);
+}
+function setDrawerWidth(width) {
+  drawerWidth.value = Math.max(drawerMinWidth, Math.min(drawerMaxWidth(), width));
+}
+function resizeDrawer(event) {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  const handle = event.currentTarget;
+  handle.setPointerCapture(event.pointerId);
+  const startX = event.clientX;
+  const startWidth = handle.parentElement?.getBoundingClientRect().width || drawerWidth.value;
+  const move = (e) => setDrawerWidth(startWidth + startX - e.clientX);
+  const finish = () => {
+    handle.removeEventListener('pointermove', move);
+    handle.removeEventListener('pointerup', finish);
+    handle.removeEventListener('pointercancel', finish);
+    handle.removeEventListener('lostpointercapture', finish);
+  };
+  handle.addEventListener('pointermove', move);
+  handle.addEventListener('pointerup', finish);
+  handle.addEventListener('pointercancel', finish);
+  handle.addEventListener('lostpointercapture', finish);
+}
+function resizeDrawerKey(event) {
+  if (event.key === 'ArrowLeft') setDrawerWidth(drawerWidth.value + 24);
+  else if (event.key === 'ArrowRight') setDrawerWidth(drawerWidth.value - 24);
+  else if (event.key === 'Home') setDrawerWidth(drawerMinWidth);
+  else if (event.key === 'End') setDrawerWidth(drawerMaxWidth());
+  else return;
+  event.preventDefault();
+}
+watch(() => entityCard.value?.key, (key) => { if (key) drawerPage.value = 'inspect'; });
+watch(tab, (value) => { drawerPage.value = value; }, { flush: 'sync' });
+onMounted(() => { if (globalThis.matchMedia?.('(max-width: 720px)').matches) drawerPage.value = 'inspect'; });
+const drawerItems = [
+  { id: 'markets', label: 'Prediction markets', icon: 'timeline' },
+  { id: 'overview', label: 'Overview', icon: 'category' },
+  { id: 'inspect', label: 'Inspect', icon: 'travel_explore' },
+  { id: 'camera', label: 'Camera settings', icon: 'videocam' },
+  { id: 'lists', label: 'Lists', icon: 'label' },
+  { id: 'pinned', label: 'Pins', icon: 'keep' },
+];
+const drawerTitle = computed(() => t(drawerItems.find((item) => item.id === drawerPage.value)?.label ?? 'Context'));
+function openDrawer(id) {
+  const contextId = 'global-context-panel';
+  if (drawerPage.value === id && chromePanels.value[contextId]?.collapsed === false) {
+    panelChrome.act('toggle', contextId);
+    return;
+  }
+  drawerPage.value = id;
+  if (chromePanels.value[contextId]?.collapsed !== false) panelChrome.act('toggle', contextId);
+  panelChrome.act('reveal', contextId);
+    if (id === 'overview' || id === 'markets') selectTab('inspect');
+    else if (id === 'camera' && !cameraSettingsAvailable.value) selectTab('inspect');
+    else if (id === 'lists' && !lists.value.length) selectTab('inspect');
+    else if (id === 'pinned' && !pins.value.length) selectTab('inspect');
+    else selectTab(id);
+  drawerPage.value = id;
+}
 // The folded name goes as the panel opens: opened from the keyboard, focus
 // moves to the expanded header's fold button.
 function openContext(event) {
@@ -1098,26 +1161,24 @@ watch(contextOpen, (open) => open || pinned.releaseNotice());
 </script>
 
 <template>
+  <nav class="arena-right-menu" :aria-label="t('Globe panels')">
+    <button v-for="item in drawerItems" :key="item.id" type="button" :title="t(item.label)" :aria-label="t(item.label)" :aria-pressed="drawerPage === item.id && contextOpen" @click="openDrawer(item.id)"><UiIcon :name="item.icon" :size="18" /></button>
+    <button class="arena-right-menu__hand" type="button" :title="t('Hand control')" :aria-label="t('Hand control')" :aria-pressed="handControlOpen" @click="handControlOpen = !handControlOpen"><UiIcon name="back_hand" :size="18" /></button>
+  </nav>
+  <HandControlPanel v-if="handControlOpen" @close="handControlOpen = false" />
   <!-- Global Context is deliberately independent from the left layer accordion. -->
-  <aside id="right-context-rail" class="ui-scroll" v-class-toggle="{ 'bhote-event-active': !!bhotePanel }" @keydown.capture="onEscape">
-    <RailPanel id="global-context-panel" :title="t('CONTEXT')" :data-context-moving="contextOpen && showInspect && entityCards.viewMoving ? 'true' : undefined" sideways scroll rail-scroller>
+  <aside id="right-context-rail" class="ui-scroll" :style="{ '--arena-drawer-width': `${drawerWidth}px` }" v-class-toggle="{ 'bhote-event-active': !!bhotePanel }" @keydown.capture="onEscape">
+    <div v-if="contextOpen" class="arena-drawer-resize" role="separator" tabindex="0" aria-orientation="vertical" :aria-label="t('Resize context drawer')" :aria-valuemin="drawerMinWidth" :aria-valuemax="drawerMaxWidth()" :aria-valuenow="Math.min(drawerWidth, drawerMaxWidth())" @pointerdown="resizeDrawer" @keydown="resizeDrawerKey"></div>
+    <ArenaDrawerPanel id="global-context-panel" :title="drawerTitle" :data-context-moving="contextOpen && showInspect && entityCards.viewMoving ? 'true' : undefined">
         <!-- Folded, the name opens the panel too, not only the ◀ button. -->
         <template #title>
           <UiButton v-if="!contextOpen" class="ui-panel__title panel-title context-title-open" :label="t('Expand {name}', { name: t('CONTEXT') })" :native-title="false" @click="openContext">{{ t('CONTEXT') }}</UiButton>
-          <span v-else class="ui-panel__title panel-title">{{ t('CONTEXT') }}</span>
-        </template>
-        <template #actions>
-          <UiButton v-if="searchAvailable" class="context-dock-btn context-search-toggle" :pressed="searchShown" :aria-label="t('Search in Context')" :title="contextSearchOpen ? t('Close search') : t('Search in Context')" @click="toggleSearch">
-            <UiIcon name="search" :size="null" />
-          </UiButton>
-          <UiButton class="context-dock-btn" :pressed="Boolean(docked)" :aria-label="t('Expand Context to a full-height column')" :title="docked ? t('Shrink') : t('Expand')" @click="setDocked(!docked)">
-            <UiIcon :name="docked ? 'close_fullscreen' : 'open_in_full'" :size="null" />
-          </UiButton>
+          <span v-else class="ui-panel__title panel-title">{{ drawerTitle }}</span>
         </template>
         <div ref="contextScroller" class="cyber-panel-body ui-scroll" data-rail-scroller tabindex="-1">
         <UiSearchField v-if="searchShown" ref="searchInput" v-model="contextSearchText" class="context-search" @escape="onSearchEscape" role="search" input-class="context-search__input" :label="searchHint" :placeholder="searchHint" autocomplete="off" spellcheck="false" :clear-label="t('Clear search')" clear-class="context-search__clear" />
         <div v-if="contextOpen" id="context-body" ref="inspectorTab" :class="{ 'context-searching': searchShown && contextSearchText.trim() }">
-          <div v-if="tabIds.length > 1" class="context-pin-tabs context-pin-tabs--main" role="tablist" :aria-label="t('Context')" @keydown="onTabKey">
+          <div v-if="tabIds.length > 1" class="context-pin-tabs context-pin-tabs--main arena-legacy-tabs" role="tablist" :aria-label="t('Context')" @keydown="onTabKey">
             <!-- Inspect holds the start of the row; the other tabs scroll
                  beside it on one line, the row's end fading while more are
                  out of view. -->
@@ -1138,6 +1199,12 @@ watch(contextOpen, (open) => open || pinned.releaseNotice());
           <div id="context-tab-panel" :hidden="tab === 'lists'" :role="tabIds.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="tabIds.length > 1 ? `context-tab-${tab === 'lists' ? 'inspect' : tab}` : undefined">
             <template v-if="tab === 'lists'"></template>
             <div v-else-if="showInspect" id="context-tab-view">
+              <ArenaOverview v-if="drawerPage === 'overview'" :active="contextSurfaceShown" />
+              <PredictionMarkets v-if="drawerPage === 'markets'" :active="contextSurfaceShown" />
+              <p v-if="drawerPage === 'camera' && !cameraSettingsAvailable">{{ t('Select a camera to see its settings.') }}</p>
+              <p v-if="drawerPage === 'lists' && !lists.length">{{ t('Enable a layer with a list to see it here.') }}</p>
+              <p v-if="drawerPage === 'pinned' && !pins.length">{{ t('No pins yet.') }}</p>
+              <div v-show="drawerPage === 'inspect'">
               <!-- Keep the viewer attached until placement can move it to the accepted card. -->
               <div
                 v-show="streetLevel.view?.viewer?.openingPaidPhoto"
@@ -1153,7 +1220,6 @@ watch(contextOpen, (open) => open || pinned.releaseNotice());
               </UiButton>
               <MissionDetail v-if="missionVisible" standalone :back-name="missionBack ? missionBack.title : entityCard && entityCard.layerId !== 'rocket-launches' && entityCard.place?.missionId !== missions.mission?.id ? entityCard.title : ''" @back="missionDetailBack" />
               <EntityCard v-else-if="!inlineCameraId && !cardSetAside && !missionSetAside" />
-              <ArenaOverview v-if="viewContextPresent && !shownCameraId && !searchShown" :active="contextSurfaceShown" />
               <ViewContext v-if="viewContextPresent" :inline-camera="Boolean(shownCameraId)" :inline-spatial-card="Boolean(shownCameraId && Number.isFinite(entityCard?.lat) && Number.isFinite(entityCard?.lon))" :list-search-matches="cameraListMatches || (radioListShown && radioListMatches)" @vue:mounted="inspectorMount = Symbol()" @vue:before-unmount="inspectorMount = null" @keyboard-selection="focusKeyboardSelection">
                 <!-- Radio shows only the source chosen on its row: the
                      internet stations, or the local receiver. -->
@@ -1161,6 +1227,7 @@ watch(contextOpen, (open) => open || pinned.releaseNotice());
                 <template #imagery><div ref="imageryListHost" class="view-context__imagery-host"></div></template>
                 <template #lead><RadioStations v-if="!cockpit?.active" ref="radioStations" :module="radioModule" :ui="radioUi" @has-matches="radioListMatches = $event" /><LocalReceiverPlayer v-if="radioUi?.localReceiver" /></template>
               </ViewContext>
+              </div>
             </div>
             <!-- The camera's tools, moved in while this tab shows. -->
             <div v-else-if="tab === 'camera'" class="context-camera-settings">
@@ -1190,7 +1257,7 @@ watch(contextOpen, (open) => open || pinned.releaseNotice());
         <!-- Expanded, the radio mini player stands here, at the column's
              foot, while what is above it scrolls. -->
         <div v-show="docked" id="context-mini-foot" class="context-mini-foot"></div>
-    </RailPanel>
+    </ArenaDrawerPanel>
     <BhoteKoshiPanel />
   </aside>
 
@@ -1235,3 +1302,29 @@ watch(contextOpen, (open) => open || pinned.releaseNotice());
     </Teleport>
   </div>
 </template>
+
+<style>
+@media (min-width: 721px) {
+  :root { --arena-right-menu-width: 36px; }
+  .arena-right-menu { position: fixed; z-index: 115; right: 0; top: var(--arena-desk-height, 70px); bottom: 0; width: var(--arena-right-menu-width); box-sizing: border-box; display: flex; flex-direction: column; padding: 8px 0; background: #14232b; border-left: 1px solid rgba(157,193,201,.25); }
+  .arena-right-menu button { box-sizing: border-box; display: grid; place-items: center; width: 100%; height: 44px; border: 0; border-left: 2px solid transparent; color: #a6d5ca; background: transparent; cursor: pointer; }
+  .arena-right-menu__hand { margin-top: auto; flex-shrink: 0; }
+  .arena-right-menu button:hover, .arena-right-menu button:focus-visible, .arena-right-menu button[aria-pressed='true'] { color: #dce6e6; background: rgba(157,193,201,.1); border-left-color: #31d3df; }
+  body:has(.arena-desk) #right-context-rail { top: var(--arena-desk-height, 70px) !important; right: var(--arena-right-menu-width) !important; left: auto !important; bottom: 0 !important; z-index: 110 !important; width: min(var(--arena-drawer-width, 380px), calc(100vw - var(--arena-right-menu-width) - 24px)) !important; height: auto !important; max-height: none !important; overflow: hidden; }
+  body:has(.arena-desk) #right-context-rail #global-context-panel:not(.collapsed) { position: absolute; z-index: 111; inset: 0 !important; box-sizing: border-box; width: 100% !important; height: 100% !important; max-height: none !important; min-width: 0; transform: none !important; border: 0 !important; border-radius: 0 !important; overflow: hidden; }
+  body:has(.arena-desk) #global-context-panel > .arena-drawer-panel__inner { box-sizing: border-box; height: 100%; max-height: none; padding: 0 16px 20px; overflow-y: auto; background: #14232b !important; border: 0 !important; border-left: 1px solid rgba(157,193,201,.25) !important; border-radius: 0 !important; box-shadow: -12px 0 30px rgba(0,0,0,.25); font-family: var(--font-mono, monospace); }
+  body:has(.arena-desk) #global-context-panel .arena-drawer-panel__header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; min-height: 36px; margin: 0 -16px 10px; padding: 0 16px; background: linear-gradient(180deg, #22333d, #14232b); border-bottom: 1px solid rgba(157,193,201,.25); color: #dce6e6; font: 600 13px var(--font-mono, monospace); }
+  .arena-drawer-resize { position: absolute; z-index: 114; top: 0; bottom: 0; left: 0; width: 8px; cursor: ew-resize; touch-action: none; }
+  .arena-drawer-resize:hover, .arena-drawer-resize:focus-visible { background: rgba(49,211,223,.35); outline: none; }
+  body:has(.arena-desk) #global-context-panel :is(.cyber-panel-body, #context-body, #context-tab-panel, #context-tab-view) { min-width: 0; max-width: 100%; }
+  body:has(.arena-desk) #global-context-panel .cyber-panel-body { display: block; flex: 0 0 auto; overflow-x: auto; }
+  .arena-drawer-panel__title { flex: 1; display: flex; align-items: center; gap: 8px; }
+  body:has(.arena-desk) #global-context-panel .arena-drawer-panel__close { width: 32px; height: 32px; margin-left: auto; border: 0; border-radius: 0; color: #dce6e6; background: transparent; font: 24px/1 sans-serif; cursor: pointer; }
+  #right-context-rail #global-context-panel:not(.collapsed) { animation: arena-drawer-enter 180ms ease-out; }
+  @keyframes arena-drawer-enter { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
+  @media (prefers-reduced-motion: reduce) { #right-context-rail #global-context-panel:not(.collapsed) { animation: none; } }
+  .arena-legacy-tabs { display: none !important; }
+  body:has(.arena-desk) #right-context-rail > #global-context-panel.collapsed { display: none !important; }
+}
+@media (max-width: 720px) { .arena-right-menu, .arena-drawer-resize { display: none; } }
+</style>

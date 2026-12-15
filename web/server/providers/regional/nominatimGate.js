@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readResponseJsonCapped } from '../common/http.js';
+import postgres from 'postgres';
+import { createNominatimPostgresState } from './nominatimPostgresState.js';
 
 /**
  * One gate for every request this server sends to a Nominatim instance.
@@ -53,29 +55,6 @@ const OUTAGE_BACKOFF_MS = 30_000;
 const DISPATCH_RECLAIM_MS = 10 * 60_000;
 
 const DISABLED_VALUES = new Set(['', 'off', 'none', 'disabled', '0']);
-
-/**
- * node:sqlite, loaded on first public-instance use. Node 24 still flags it
- * experimental and prints that once per process; only that one warning is
- * dropped, and only while the module loads.
- */
-let sqlite = null;
-function sqliteModule() {
-  if (sqlite) return sqlite;
-  const emitWarning = process.emitWarning;
-  process.emitWarning = function (warning, ...rest) {
-    const type = typeof rest[0] === 'string' ? rest[0] : rest[0]?.type;
-    if (type === 'ExperimentalWarning' && /SQLite/.test(String(warning)))
-      return;
-    return emitWarning.call(this, warning, ...rest);
-  };
-  try {
-    sqlite = process.getBuiltinModule('node:sqlite');
-  } finally {
-    process.emitWarning = emitWarning;
-  }
-  return sqlite;
-}
 
 /**
  * Read the search endpoint setting.
@@ -458,33 +437,26 @@ export function createGateStateStore({
     const waitMs = Number.isFinite(lockWaitMs)
       ? Math.max(0, Math.floor(lockWaitMs))
       : 500;
-    const database = new (sqliteModule().DatabaseSync)(`${file}.lock.sqlite`, {
-      timeout: waitMs,
-    });
-    let transactionOpen = false;
-    try {
-      database.exec('BEGIN IMMEDIATE');
-      transactionOpen = true;
-      const result = work();
-      database.exec('COMMIT');
-      transactionOpen = false;
-      return result;
-    } catch (error) {
-      if (transactionOpen) {
-        try {
-          database.exec('ROLLBACK');
-        } catch {
-          // Closing the connection below still releases this owner's lock.
-        }
+    const lockPath = `${file}.lock`;
+    const deadline = Date.now() + waitMs;
+    let fd = null;
+    while (fd === null) {
+      try {
+        fd = fs.openSync(lockPath, 'wx');
+      } catch (error) {
+        if (error?.code !== 'EEXIST' || Date.now() >= deadline) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
       }
-      throw error;
+    }
+    try {
+      return work();
     } finally {
       try {
-        database.close();
-      } catch {
-        // The transaction has already been committed or rolled back. Closing
-        // is best effort during exceptional teardown and never removes a lock.
-      }
+        fs.closeSync(fd);
+      } catch {}
+      try {
+        fs.unlinkSync(lockPath);
+      } catch {}
     }
   }
 
@@ -681,7 +653,7 @@ export function createNominatimGate({
   fetchImpl = (...args) => globalThis.fetch(...args),
   now = Date.now,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  usage = createGateStateStore(),
+  usage = null,
   minSpacingMs = NOMINATIM_MIN_SPACING_MS,
   maxPending = NOMINATIM_MAX_PENDING,
   maxWaitMs = NOMINATIM_MAX_WAIT_MS,
@@ -691,7 +663,43 @@ export function createNominatimGate({
   let pending = 0;
   const pausedUntilByEndpoint = new Map();
   let upstreamRequests = 0;
+  // PostgreSQL requires an explicitly provisioned namespace shared by every
+  // process; a missing database must never silently fall back to local state.
   let usageStore = usage;
+  let ownedSql = null;
+  let closed = false;
+  if (!usageStore) {
+    const namespace = process.env.GEV_NOMINATIM_POSTGRES_NAMESPACE;
+    if (namespace !== undefined) {
+      if (!process.env.DATABASE_URL) {
+        usageStore = {
+          async: true,
+          dispatch: async () => ({
+            status: 'unavailable',
+            error: new Error(
+              'DATABASE_URL is required for Nominatim coordination',
+            ),
+          }),
+          pauseUntil: async () => {
+            throw new Error(
+              'DATABASE_URL is required for Nominatim coordination',
+            );
+          },
+          status: () => ({
+            durable: false,
+            error: 'DATABASE_URL is required for Nominatim coordination',
+          }),
+        };
+      } else {
+        ownedSql = postgres(process.env.DATABASE_URL, {
+          max: 3,
+          connect_timeout: 5,
+          onnotice() {},
+        });
+        usageStore = createNominatimPostgresState({ sql: ownedSql, namespace });
+      }
+    } else usageStore = createGateStateStore();
+  }
 
   const current = () =>
     typeof settings === 'function' ? settings() : settings;
@@ -700,18 +708,28 @@ export function createNominatimGate({
    * Pause until `ms` from now. The public service's pause is also written to
    * the shared state so a restart or a second process honours it.
    */
-  function pause(ms, config) {
+  async function pause(ms, config) {
     const until = now() + Math.max(0, ms);
     const key = String(config?.endpoint || '');
     if (until > (pausedUntilByEndpoint.get(key) || 0))
       pausedUntilByEndpoint.set(key, until);
-    if (config?.isPublic) usageStore.pauseUntil(until);
+    if (config?.isPublic) {
+      try {
+        await usageStore.pauseUntil(until);
+      } catch (cause) {
+        throw gateError(
+          'NOMINATIM_STATE_UNAVAILABLE',
+          'Public place service usage state is unavailable',
+          { cause },
+        );
+      }
+    }
   }
 
   function pauseEnd(config) {
     const endpointPause =
       pausedUntilByEndpoint.get(String(config?.endpoint || '')) || 0;
-    return config?.isPublic
+    return config?.isPublic && !usageStore.async
       ? Math.max(endpointPause, usageStore.pausedUntil())
       : endpointPause;
   }
@@ -791,20 +809,20 @@ export function createNominatimGate({
         now(),
       );
       if (status === 429 || status === 503) {
-        pause(retryAfter ?? DEFAULT_BACKOFF_MS, config);
+        await pause(retryAfter ?? DEFAULT_BACKOFF_MS, config);
         throw gateError('NOMINATIM_REFUSED', 'Place service asked to wait', {
           status,
           retryAfterMs: Math.max(0, pauseEnd(config) - now()),
         });
       }
       if (status === 403 || status === 418) {
-        pause(retryAfter ?? BLOCKED_BACKOFF_MS, config);
+        await pause(retryAfter ?? BLOCKED_BACKOFF_MS, config);
         throw gateError('NOMINATIM_REFUSED', 'Place service refused', {
           status,
           retryAfterMs: Math.max(0, pauseEnd(config) - now()),
         });
       }
-      if (status >= 500) pause(retryAfter ?? OUTAGE_BACKOFF_MS, config);
+      if (status >= 500) await pause(retryAfter ?? OUTAGE_BACKOFF_MS, config);
       throw gateError('NOMINATIM_UPSTREAM', `Upstream returned ${status}`, {
         status,
       });
@@ -838,13 +856,14 @@ export function createNominatimGate({
           return { value: Promise.reject(error) };
         }
       }
-      const reserved = usageStore.dispatch(
+      const reserved = await usageStore.dispatch(
         utcDay(now()),
         {
           clock: now,
           dailyCap: config.dailyCap,
           minSpacingMs,
           latestStartAt: queuedAt + maxWaitMs,
+          shouldAbandon: () => Boolean(signal?.aborted),
         },
         start,
       );
@@ -878,6 +897,10 @@ export function createNominatimGate({
    * @param {{signal?: AbortSignal, maxBytes?: number}} [options]
    */
   function requestJson(buildUrl, { signal, maxBytes = 2 * 1024 * 1024 } = {}) {
+    if (closed)
+      return Promise.reject(
+        gateError('NOMINATIM_STATE_UNAVAILABLE', 'Place service is closed'),
+      );
     const config = current();
     const refused = admissionError(config);
     if (refused) return Promise.reject(refused);
@@ -901,7 +924,7 @@ export function createNominatimGate({
           try {
             return await send(url, config, maxBytes, signal, now());
           } catch (retryError) {
-            if (retryError?.transport) pause(OUTAGE_BACKOFF_MS, config);
+            if (retryError?.transport) await pause(OUTAGE_BACKOFF_MS, config);
             throw retryError;
           }
         }
@@ -916,15 +939,21 @@ export function createNominatimGate({
   return {
     requestJson,
     settings: current,
+    async close() {
+      if (closed) return;
+      closed = true;
+      await queue;
+      if (ownedSql) await ownedSql.end();
+    },
     /** Share public admission, daily count and pauses through one install's file. */
     persistUsage(file) {
-      usageStore = createGateStateStore({ file });
+      if (!usageStore.async) usageStore = createGateStateStore({ file });
     },
     stats: () => ({
       upstreamRequests,
       pending,
       pausedForMs: Math.max(0, pauseEnd(current()) - now()),
-      usedToday: usageStore.count(utcDay(now())),
+      usedToday: usageStore.async ? null : usageStore.count(utcDay(now())),
       persistence: usageStore.status?.() || null,
     }),
   };

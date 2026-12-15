@@ -139,6 +139,8 @@ export function mountCreditsView(viewer, { root = document.body } = {}) {
     setOpen(false);
   };
 
+  const onOpenAttribution = () => setOpen(true);
+
   const syncOutsideListener = () => {
     doc.removeEventListener('pointerdown', onDocumentPointerDown, true);
     if (open) doc.addEventListener('pointerdown', onDocumentPointerDown, true);
@@ -197,11 +199,13 @@ export function mountCreditsView(viewer, { root = document.body } = {}) {
 
   paint();
   render(credits.list());
+  doc.addEventListener('arena:open-attribution', onOpenAttribution);
   const offChange = credits.on('change', render);
   // The view words its text again in the new locale, as it renders.
   const offLocale = onLocaleChange(paint);
   return () => {
     doc.removeEventListener('pointerdown', onDocumentPointerDown, true);
+    doc.removeEventListener('arena:open-attribution', onOpenAttribution);
     offChange();
     offLocale();
     renderVue(null, host);

@@ -60,13 +60,17 @@
     "check:boundaries": "node scripts/check-import-directions.mjs && node scripts/check-package-boundaries.mjs",
     "qa:transit": "node scripts/qa-transit.mjs",
     "qa:data-library": "node scripts/qa-data-library.mjs",
-    "mcp": "node server/mcp/stdio.js"
+    "mcp": "node server/mcp/stdio.js",
+    "arena:api": "node server/arena/api.js",
+    "arena:worker": "node server/arena/worker.js"
   },
   "dependencies": {
     "@jtarrio/signals": "^0.10.0",
     "@jtarrio/webrtlsdr": "^3.0.6",
     "@mapbox/vector-tile": "^3.0.0",
     "@meri-imperiumi/eccodes-wasm": "^2.48.2",
+    "@noble/curves": "1.9.7",
+    "@noble/hashes": "1.8.0",
     "cesium": "^1.124.0",
     "egm96-universal": "^1.1.1",
     "fzstd": "0.1.1",
@@ -81,7 +85,9 @@
     "pinia": "^2.3.1",
     "satellite.js": "^6.0.2",
     "vue": "^3.5.44",
-    "vue-i18n": "^11.4.15"
+    "vue-i18n": "^11.4.15",
+    "postgres": "3.4.9",
+    "@mediapipe/tasks-vision": "0.10.17"
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^20.14.6",

@@ -86,3 +86,10 @@ layer's hexagon grid and Recent Imagery's Sentinel-2 reader; the complete resolv
 - Source: <https://github.com/geotiffjs/geotiff.js>
 - License: MIT
 - Dependencies: lerc 3.0.0 and web-worker 1.5.0 ([Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)), pako 2.1.0 (MIT AND Zlib), zstddec 0.1.0 (MIT AND BSD-3-Clause), quick-lru 6.1.2, parse-headers 2.0.6 and @petamoriken/float16 3.9.3 (MIT), xml-utils 1.10.2 (CC0-1.0).
+
+### WalletConnect Sign Client
+
+The native Hedera payment dialog loads WalletConnect Sign Client 2.21.1 from
+`public/vendor/walletconnect/sign-client-2.21.1.js`. The file is the package's
+published UMD build. Its Apache-2.0 license accompanies it in the same directory.
+[WalletConnect Sign Client package](https://www.npmjs.com/package/@walletconnect/sign-client/v/2.21.1)

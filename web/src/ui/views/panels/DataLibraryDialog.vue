@@ -6,6 +6,7 @@ import UiButton from '../../kit/UiButton.vue';
 import UiCheckbox from '../../kit/UiCheckbox.vue';
 import UiCloseButton from '../../kit/UiCloseButton.vue';
 import UiDialog from '../../kit/UiDialog.vue';
+import UiIcon from '../../kit/UiIcon.vue';
 import UiSelect from '../../kit/UiSelect.js';
 import {
   libraryStatTiles,
@@ -91,6 +92,7 @@ const resetLabel = computed(() =>
     @closed="onClosed"
   >
     <header class="data-library-header" data-panel-header>
+      <UiIcon name="layers" :size="15" />
       <h2 id="data-library-title" class="panel-title panel-surface-title">
         {{ t('DATA LIBRARY') }}
       </h2>
@@ -122,6 +124,7 @@ const resetLabel = computed(() =>
           )
         }}
       </p>
+      <p class="data-library-market-link"><a href="/data" @click="controls?.close()">{{ t('Browse published datasets') }}</a></p>
       <div class="data-library-filters">
         <label class="data-library-field">
           <span>{{ t('Search') }}</span>

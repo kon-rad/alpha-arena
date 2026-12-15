@@ -324,3 +324,31 @@ test('the location controls answer both reset buttons until they go', () => {
   StyleManager.prototype._publishGlobeResetting.call(owner, false);
   assert.equal(store.resetBusy, null);
 });
+
+test('Arena holds globe share writes across internal routes and returns the camera to its saved pose', async (t) => {
+  const { bindRenderer } = await import('../render/rendererOf.js');
+  const position = { x: 1, y: 2, z: 3 },
+    pose = { position, heading: 1, pitch: -1, roll: 0 };
+  const store = useGlobeActionsStore(applicationPinia()),
+    calls = [],
+    viewer = {};
+  bindRenderer(viewer, {
+    camera: { pose: () => pose, setView: (spec) => calls.push(spec) },
+  });
+  const owner = {
+    viewer,
+    shareLinkManager: {
+      holdWrites: (held, reason) => calls.push([held, reason]),
+    },
+  };
+  StyleManager.prototype._initShareButton.call(owner);
+  t.after(() => store.detach(owner._shareToken));
+  store.act('coverArena', true);
+  store.act('coverArena', true);
+  store.act('coverArena', false);
+  assert.deepEqual(calls, [
+    [true, 'arena'],
+    { destination: position, orientation: { heading: 1, pitch: -1, roll: 0 } },
+    [false, 'arena'],
+  ]);
+});

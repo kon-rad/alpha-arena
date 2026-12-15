@@ -29,3 +29,6 @@ changelog.d/.assembling/
 
 # Fork-only package boundary additions (npm run check:boundaries -- --local).
 scripts/package-boundaries.local.json
+
+# Private local operator profiles, wallet sessions and agent drafts.
+.arena-data/

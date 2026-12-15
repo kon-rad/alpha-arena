@@ -22,6 +22,7 @@ import {
 } from '../../../stories/storyMeta.js';
 import StoriesHeader from './StoriesHeader.vue';
 import UiButton from '../../kit/UiButton.vue';
+import UiIcon from '../../kit/UiIcon.vue';
 import UiCheckbox from '../../kit/UiCheckbox.vue';
 import UiSelect from '../../kit/UiSelect.js';
 
@@ -415,6 +416,11 @@ defineExpose({
         @keydown="onResizeKey"
       ></div>
       <aside class="ex-feed" :aria-label="t('Stories')">
+        <div class="arena-stories-windowbar">
+          <UiIcon name="travel_explore" :size="15" />
+          <span>{{ t('Stories') }}</span>
+          <UiButton :label="t('Close')" :title="t('Close')" @click="store.controller.close()">×</UiButton>
+        </div>
         <div class="ex-feed-top">
           <div
             id="feedHead"

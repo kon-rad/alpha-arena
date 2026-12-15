@@ -97,6 +97,7 @@ import { createLayerCounts } from './layerCounts.js';
 import { installPlacePick } from './placePick.js';
 import { installRailEdgeScroll } from './railEdgeScroll.js';
 import { useCockpitStore } from './stores/cockpit.js';
+import {analystContext,moveGlobe} from '../arena/globe.js';
 import { useGlobeActionsStore } from './stores/globeActions.js';
 import { useRecordingStore } from './stores/recording.js';
 import { onPlacePacksLoadingChange } from '../data/placeBelow.js';
@@ -1884,7 +1885,54 @@ export class StyleManager extends ShellFacade {
   _initShareButton() {
     const store = useGlobeActionsStore(applicationPinia());
     if (this._shareToken) store.detach(this._shareToken);
-    this._shareToken = store.connect({ share: () => this._share() });
+    let arenaPose = null;
+    let covering = false;
+    let agentMovedGlobe = false;
+    const coverArena = (open) => {
+      if (covering === open) return;
+      covering = open;
+      const camera = cameraOf(this.viewer);
+      if (open) {
+        arenaPose = camera?.pose();
+        this.shareLinkManager.holdWrites(true, 'arena');
+      } else {
+        if (camera && arenaPose?.position && !agentMovedGlobe) {
+          const { position, heading, pitch, roll } = arenaPose;
+          camera.setView({ destination: position, orientation: { heading, pitch, roll } });
+          arenaPose = null;
+        }
+        agentMovedGlobe = false;
+        this.shareLinkManager.holdWrites(false, 'arena');
+      }
+    };
+    this._shareToken = store.connect({ share: () => this._share(), coverArena,
+      analystContext:()=>analystContext(this.viewer,this._dataManager?.getAll?.() || [],useEntityCardStore(applicationPinia()).card),
+      analystGesture:g=>moveGlobe(this.viewer,g),
+      applyAgentGlobeActions: actions => {
+        const result = this._applyAgentGlobeActions(actions);
+        if (covering && actions?.flyTo) agentMovedGlobe = true;
+        return result;
+      } });
+    if (globalThis.document?.querySelector('dialog.arena-browser[open]')) coverArena(true);
+  }
+
+  /** Apply the deliberately small, validated action vocabulary returned by a called agent. */
+  _applyAgentGlobeActions(actions) {
+    if (!actions || typeof actions !== 'object') return false;
+    const fly = actions.flyTo;
+    if (fly && Number.isFinite(fly.latitude) && Number.isFinite(fly.longitude) && Number.isFinite(fly.altitudeKm) && Math.abs(fly.latitude) <= 90 && Math.abs(fly.longitude) <= 180 && fly.altitudeKm >= 0.05 && fly.altitudeKm <= 50000) {
+      cameraOf(this.viewer)?.flyTo(
+        { lon: fly.longitude, lat: fly.latitude, height: fly.altitudeKm * 1000 },
+        { durationS: 1.8, easing: 'cubicInOut' },
+      );
+    }
+    if (Array.isArray(actions.layers)) {
+      const available = new Set((this._dataManager?.getAll?.() || []).map(layer => layer.id));
+      for (const item of actions.layers.slice(0, 8))
+        if (available.has(item?.id) && typeof item.enabled === 'boolean')
+          void Promise.resolve(this._dataManager.setEnabled(item.id, item.enabled, { origin: 'agent-call' })).catch(() => {});
+    }
+    return true;
   }
 
   /** Share or copy the current link, then say how it went. */

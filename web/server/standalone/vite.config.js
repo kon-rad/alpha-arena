@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
 import { resolveAllowedHosts } from '../../build/allowedHosts.js';
 import { createBrowserViteConfig } from '../../build/vite.js';
+import {arenaHandsPlugin} from '../../build/arenaHands.js';
 import { arenaFeedsPlugin } from '../providers/arena.js';
 import { localProviderPlugins } from '../providers/local.js';
 import { localMcpPlugin } from '../mcp/plugin.js';
@@ -40,8 +41,10 @@ export function standaloneConfig(
 ) {
   applyEnvFiles(() => loadEnv(mode, root, ''));
   const tools = standaloneVoiceTools();
-  return createBrowserViteConfig({
+  const arenaTarget = process.env.ARENA_API_TARGET;
+  const config = createBrowserViteConfig({
     plugins: [
+      arenaHandsPlugin(),
       ...localProviderPlugins({
         realtime: { tools },
         gemini: { tools },
@@ -50,8 +53,8 @@ export function standaloneConfig(
       localMcpPlugin(),
       googleTokenUnavailablePlugin(),
       conformanceReferencesPlugin(),
-      arenaFeedsPlugin(),
-      apiNotFoundPlugin(),
+      ...(!arenaTarget ? [arenaFeedsPlugin()] : []),
+      apiNotFoundPlugin({ proxyArena: !!arenaTarget }),
       unwatchedRuntimeDirsPlugin(),
     ],
     googleApiKey: process.env.GOOGLE_MAPS_API_KEY,
@@ -63,6 +66,12 @@ export function standaloneConfig(
     allowedHosts: resolveAllowedHosts(process.env.GEV_ALLOWED_HOSTS),
     command,
   });
+  if (arenaTarget) {
+    const proxy = { '/api/v1/': { target: arenaTarget, changeOrigin: false } };
+    config.server.proxy = proxy;
+    config.preview.proxy = proxy;
+  }
+  return config;
 }
 
 export default defineConfig(standaloneConfig);

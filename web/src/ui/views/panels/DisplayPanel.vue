@@ -6,6 +6,7 @@ import { vPanelState } from '../../rail/panelState.js';
 import { vClassToggle } from '../../rail/classToggle.js';
 import PanelCollapseButton from '../../rail/PanelCollapseButton.vue';
 import UiPanelEdge from '../../kit/UiPanelEdge.vue';
+import ArenaWindowControls from '../../kit/ArenaWindowControls.vue';
 import UiSegmented from '../../kit/UiSegmented.vue';
 import UiSlider from '../../kit/UiSlider.js';
 import { useDisplayStore } from '../../stores/display.js';
@@ -98,7 +99,9 @@ const allocationOptions = computed(() => [
 <template>
 <!-- Post-processing toggles (top-right) -->
 <div id="pp-toggles" v-panel-state="'pp-toggles'" class="panel-collapsible collapsed ui-scroll" data-panel-id="pp-toggles">
+  <ArenaWindowControls />
   <div class="compact pp-header-row">
+    <UiIcon class="pp-header-icon" name="palette" :size="15" />
     <span class="pp-header-label">{{ t('VISUAL', { context: 'panel' }) }}</span>
     <span class="panel-divider" aria-hidden="true"></span>
     <UiPanelEdge />

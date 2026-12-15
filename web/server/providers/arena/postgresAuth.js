@@ -59,7 +59,7 @@ export function postgresAuth(sql) {
       const [row] = await sql`SELECT users.*, sessions.chain_id AS "chainId"
         FROM sessions JOIN users ON sessions.owner = users.id
         WHERE sessions.token = ${token} AND sessions.origin = ${origin} AND sessions.expiry > ${safeTime(now)}`;
-      return row ?? null;
+      return row ? { ...row, public: safeTime(row.public), revision: safeTime(row.revision) } : null;
     },
     async isSessionActive(token, owner, now) {
       const rows = await sql`SELECT 1 FROM sessions WHERE token = ${token}

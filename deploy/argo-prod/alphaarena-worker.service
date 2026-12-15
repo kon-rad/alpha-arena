@@ -1,0 +1,25 @@
+[Unit]
+Description=AlphaArena Data Stream Archive Worker
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+DynamicUser=true
+StateDirectory=alphaarena-worker
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/alphaarena-worker
+Environment=NODE_ENV=production
+Environment=ARENA_STREAMS_SCHEMA=arena_streams
+Environment=ARENA_WORKER_CONCURRENCY=4
+EnvironmentFile=-/etc/alphaarena/runtime.env
+ExecStart=/usr/bin/env node /opt/alphaarena/current/worker.mjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

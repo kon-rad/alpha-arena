@@ -10,7 +10,6 @@ import { useProviderSettingsStore } from '../stores/providerSettings.js';
 import LocalePicker from './panels/LocalePicker.vue';
 import UiButton from '../kit/UiButton.vue';
 import UiCloseButton from '../kit/UiCloseButton.vue';
-import UiIcon from '../kit/UiIcon.vue';
 
 const { picker } = storeToRefs(useLocaleStore());
 // The key setup owner (src/keySetup.js) presents the chip, the dialog and its
@@ -18,7 +17,6 @@ const { picker } = storeToRefs(useLocaleStore());
 // setup endpoint is not there, the owner reports it unavailable and both go.
 const { view, controls } = storeToRefs(useProviderSettingsStore());
 const available = computed(() => view.value?.available !== false);
-const chip = computed(() => view.value?.chip ?? null);
 const dialog = computed(() => view.value?.dialog ?? { hidden: true, visible: false });
 
 // The status line is a live region; vStatusText re-announces repeats.
@@ -41,10 +39,6 @@ const removeTitle = (title) =>
   <!-- Bottom-right HUD row: the POWER UP chip (while keys are missing) and
        the language picker, once the shell publishes it. -->
   <div id="corner-actions">
-    <UiButton v-if="available" id="key-setup-chip" :hidden="!chip || chip.hidden" aria-haspopup="dialog" aria-controls="key-setup" :title="chip?.title" :aria-label="chip?.title" @click="controls?.open()">
-      <UiIcon name="bolt" :size="null" />
-      <span data-key-setup-chip-label>{{ chip ? chip.label : t('POWER UP') }}</span>
-    </UiButton>
     <LocalePicker v-if="picker" :key="picker.current" :current="picker.current" :on-select="picker.onSelect" :focus="picker.focus" />
   </div>
   <aside v-if="available" id="key-setup" role="dialog" aria-labelledby="key-setup-title" aria-describedby="key-setup-description" :hidden="dialog.hidden" v-class-toggle="{ visible: dialog.visible }" :data-ready="view?.ready ? 'true' : undefined" @transitionend="controls?.transitionEnd()">

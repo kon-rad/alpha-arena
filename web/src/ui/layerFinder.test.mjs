@@ -484,3 +484,16 @@ test('independent apps keep their own selection and Utilities rows stay visible'
     false,
   );
 });
+
+test('Data Layers rows survive the window opening and closing', async (t) => {
+  const pinia = createPinia();
+  const { list, shown } = fixture(t, pinia);
+  const chrome = usePanelChromeStore(pinia);
+  const token = chrome.connect({});
+  chrome.publish(token, 'data-panel', { collapsed: true });
+  await flush();
+  chrome.publish(token, 'data-panel', { collapsed: false });
+  await flush();
+  assert.ok(list.isConnected);
+  assert.ok(shown().includes('flights'), 'layer rows remain in the window');
+});

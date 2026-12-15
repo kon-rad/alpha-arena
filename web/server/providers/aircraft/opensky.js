@@ -33,6 +33,13 @@ let _openskyCacheTime = 0;
 let _openskyCacheMeta = null;
 /** @type {number|null} Source snapshot epoch from the cached OpenSky body. */
 let _openskyCacheSourceEpochMs = null;
+/** @type {((body: string, sourceEpochMs: number|null) => void) | null} Optional persistence tap. */
+let _openskySnapshotObserver = null;
+
+/** Register or clear an optional non-blocking observer for fresh OpenSky snapshots. */
+export function setOpenSkySnapshotObserver(fn) {
+  _openskySnapshotObserver = typeof fn === 'function' ? fn : null;
+}
 /** TTL for the OpenSky response cache (ms). */
 const OPENSKY_CACHE_MS = 9000;
 /** Per-attempt limit for the global snapshot; it normally arrives in ~1.5 s. */
@@ -585,6 +592,13 @@ function refreshOpenSkySnapshot(requestedMode, now, warmToken) {
       const remaining = Number(upstream.headers.get('x-rate-limit-remaining'));
       _openskyTtlMs = openskyAdaptiveTtlMs(remaining);
       _openskyCooldownUntil = 0;
+      if (_openskySnapshotObserver) {
+        try {
+          _openskySnapshotObserver(body, sourceEpochMs);
+        } catch {
+          /* fail-soft: persistence never interrupts live flight proxy */
+        }
+      }
     }
 
     return {

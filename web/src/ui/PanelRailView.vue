@@ -62,7 +62,7 @@ const label = computed(() =>
     :side="side"
     :label="label"
     :panel-open="active !== null"
-    collapsible
+    :collapsible="side !== 'left'"
     :class="{ 'ui-rail--sole-open': soleOpen }"
     @select="onSelect"
   />

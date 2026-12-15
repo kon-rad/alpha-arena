@@ -31,6 +31,7 @@ const collapsedNow = computed(
     :class="{ collapsed: props.startCollapsed }"
     :data-panel-id="props.id"
     collapsible
+    window-controls
     :collapsed="collapsedNow"
     @update:collapsed="chrome.act('toggle', props.id)"
   >

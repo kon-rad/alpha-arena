@@ -76,6 +76,10 @@ export class PanelChrome {
     this._chromeStore = store;
     this._chromeToken = store.connect({
       toggle: (panelId) => this._togglePanel(panelId),
+      open: (panelId) => {
+        this._revealPanel?.(panelId);
+        this.setPanelCollapsed(panelId, false, { explicit: true });
+      },
       reveal: (panelId) => this._revealPanel?.(panelId),
     });
     this._cockpitPanelRestore = null;
@@ -200,6 +204,14 @@ export class PanelChrome {
     const panel = document.getElementById(panelId);
     if (!panel?.getClientRects || panel.getClientRects().length > 0)
       return null;
+    const menuItem = document.querySelector?.(`[data-view-panel="${panelId}"]`);
+    const menu = menuItem?.closest('details');
+    if (menuItem && menu) {
+      menu.open = true;
+      if (menuItem.getClientRects().length > 0 && getComputedStyle(menuItem).visibility === 'visible')
+        return menuItem;
+      menu.open = false;
+    }
     const item = document.querySelector?.(
       `.ui-rail [data-rail-item="${panelId}"]`,
     );

@@ -56,7 +56,7 @@ export const BROWSER_CSP = [
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
   // The same media's players and posts, which load in frames.
-  "frame-src 'self' blob: https://www.youtube-nocookie.com https://www.youtube.com https://www.facebook.com https://platform.twitter.com",
+  "frame-src 'self' blob: https://verify.walletconnect.com https://verify.walletconnect.org https://www.youtube-nocookie.com https://www.youtube.com https://www.facebook.com https://platform.twitter.com",
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
@@ -208,6 +208,7 @@ export function createBrowserViteConfig({
           '**/ENVIRONMENT',
           '**/.gev-logs/**',
           '**/.gev-cache/**',
+          '**/.arena-data/**',
           // Root-anchored: a bare '**/dist/**' would also deny every
           // dependency's own dist/ (e.g. node_modules/vite/dist/client),
           // breaking /@vite/client and other dev-client assets.

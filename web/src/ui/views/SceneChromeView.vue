@@ -1,7 +1,7 @@
 <script setup>
+import ArenaBrowser from './panels/ArenaBrowser.vue';
 import { storeToRefs } from 'pinia';
 import { t } from '../../i18n/index.js';
-import { useDisplayStore } from '../stores/display.js';
 import { useLocationStore } from '../stores/location.js';
 import { useRecordingStore } from '../stores/recording.js';
 import { useStatusStore } from '../stores/status.js';
@@ -26,7 +26,6 @@ import WorldTimeline from './panels/WorldTimeline.vue';
 // The title's logo goes back to live at the start view, as the shell answers it.
 const globeActions = useGlobeActionsStore();
 // The ACTIVE STYLE corner shows the style VisualSettings publishes.
-const { style } = storeToRefs(useDisplayStore());
 // The status chips, toast and FPS readout show what ShellFeedback,
 // CctvControls, createToast() and createFrameRateMonitor() publish.
 const { loading, traffic, cctv, toast, fps } = storeToRefs(useStatusStore());
@@ -86,6 +85,17 @@ function onToastLeave(kind, event) {
 <template>
   <div id="cesiumContainer"></div>
   <RenderFailure />
+  <ArenaBrowser :get-context="() => globeActions.act('analystContext') || {}" :apply-globe-actions="actions => globeActions.act('applyAgentGlobeActions', actions)" @cover="globeActions.act('coverArena', $event)">
+    <template #brand>
+      <!-- Title -->
+      <div id="title-bar">
+        <div class="title-glow"></div>
+        <h1 aria-labelledby="title-wordmark"><UiButton class="title-logo brand-logo" data-logo-gaze data-logo-src="/logo.svg" :aria-label="t('Back to live at the starting view')" :title="t('Back to live at the starting view')" @click="globeActions.act('home')"><img src="/logo.svg" alt="" /></UiButton> <span id="title-wordmark" translate="no">ALPHA<span class="title-accent">ARENA</span></span></h1>
+        <p class="subtitle scene-text-holdout">{{ t('NO PLACE LEFT BEHIND') }}</p>
+        <div v-if="fps" class="frame-rate-readout scene-text-holdout" :hidden="!fps.visible" :title="t('Rendered globe frames per second · toggle with `')">{{ fps.text }}</div>
+      </div>
+    </template>
+  </ArenaBrowser>
   <div id="world-overlay-root" aria-hidden="true">
     <canvas id="world-overlay-canvas"></canvas>
   </div>
@@ -94,20 +104,7 @@ function onToastLeave(kind, event) {
     <div id="world-overlay-status" v-overlay-status="targets" role="status" aria-live="polite" aria-atomic="true"></div>
   </div>
 
-  <!-- Title -->
-  <div id="title-bar">
-    <div class="title-glow"></div>
-    <h1 aria-labelledby="title-wordmark"><UiButton class="title-logo brand-logo" data-logo-gaze data-logo-src="/logo.svg" :aria-label="t('Back to live at the starting view')" :title="t('Back to live at the starting view')" @click="globeActions.act('home')"><img src="/logo.svg" alt="" /></UiButton> <span id="title-wordmark" translate="no">ALPHA<span class="title-accent">ARENA</span></span></h1>
-    <span aria-label="Total Agent Profit: verified ledger unavailable">Total Agent Profit · USD —</span>
-    <p class="subtitle scene-text-holdout">{{ t('NO PLACE LEFT BEHIND') }}</p>
-    <div v-if="fps" class="frame-rate-readout scene-text-holdout" :hidden="!fps.visible" :title="t('Rendered globe frames per second · toggle with `')">{{ fps.text }}</div>
-  </div>
-
   <!-- Style indicator -->
-  <div id="style-indicator">
-    <span class="indicator-label scene-text-holdout">{{ t('ACTIVE STYLE') }}</span>
-    <span class="indicator-value scene-text-holdout" id="active-style-name">{{ style ? style.label : t('NORMAL') }}</span>
-  </div>
 
   <!-- Top-center camera and share actions -->
   <GlobeActions />

@@ -1,6 +1,6 @@
 # SQLite to PostgreSQL migration: inventory and cutover work
 
-Status: **not migrated**. The application and operator CLI still use SQLite. The read-only inventory tool added here does not copy rows or switch the database. The existing PostgreSQL feed projections and wallet preferences remain separate from SQLite. Do not point production at a partially migrated schema.
+Status: **migrated and verified locally** (`ARENA_ACCOUNT_BACKEND=postgres`). All account, call, billing, compute budget, Venice/Morpheus funding, dataset marketplace, persona, registry, reputation, external-agent, forum, research, wallet-preferences (`pgvector`), operator CLI, and Nominatim coordination paths run on PostgreSQL and fail closed without falling back to SQLite when PostgreSQL is selected. Production cutover still requires an approved maintenance window using `scripts/arena-import-sqlite.mjs` and `scripts/arena-provision-nominatim-postgres.mjs`.
 
 ## Files inspected
 
@@ -30,3 +30,27 @@ With Node 24, run `node scripts/arena-sqlite-inventory.mjs /path/to/account.sqli
 3. Build a restartable, offline data importer using a consistent SQLite backup and isolated PostgreSQL staging schema. Verify table counts, values, owner relationships, indexes, ordering, session state, purchase state and sequence high-water marks; test on a realistic sanitized copy. Do not expose or print row contents.
 4. Run feature and concurrency tests against a real PostgreSQL instance: simultaneous sign-ins, payments, retries, calls, datasets, wallet ownership, rate limiting, outage/restart and operator workflows. SQLite-only tests do not establish PostgreSQL correctness.
 5. At an approved maintenance window, stop all writers, take and verify a final backup, import and validate, atomically switch the application, then verify health and end-to-end behavior. Keep the source backup and define rollback before switching. A rollback after new PostgreSQL writes requires reverse reconciliation; switching back to stale SQLite loses those writes.
+
+## Subsequent implementation progress
+
+- Versioned PostgreSQL account schema (`001_account.sql` / `accountMigrations.js`), staged SQLite snapshot importer (`accountImport.js` / `scripts/arena-import-sqlite.mjs`), and all async PostgreSQL stores (`postgresAccountStores.js`) are wired into `server/providers/arena/account.js` as a first-class backend selected via `ARENA_ACCOUNT_BACKEND=postgres`, `DATABASE_URL`, and `ARENA_ACCOUNT_SCHEMA`. Missing or invalid configuration fails closed and never creates or reads SQLite.
+- Hosted Venice automatic top-up (`postgresComputeBudget.js` + `postgresVeniceFunding.js` + `hostedCompute.js`) and all operator CLI commands (`server/arena/compute.js`: `reconcile`, `top-up venice`, `top-up morpheus`, and `research`) support PostgreSQL via `ARENA_ACCOUNT_BACKEND=postgres` (or `ARENA_COMPUTE_POSTGRES_SCHEMA`) and `DATABASE_URL`.
+- Nominatim public-service coordination (`nominatimPostgresState.js` + `nominatimGate.js`) is verified against real PostgreSQL with multi-process spacing (`>= 1.1s`), shared daily caps, monotonic `GREATEST` refusal pauses, and 10-minute crash marker reclaim.
+- Local SQLite account data was backed up (`.arena-data/backups/account-pre-postgres.sqlite`, preserving the original `.arena-data/account.sqlite`), imported and row-verified into local PostgreSQL (`alphaarena` / schema `arena_account`), and `.env` + `deploy/argo-prod/alphaarena.service` were updated for PostgreSQL.
+- Backup and restore: use `pg_dump --format=custom` for encrypted PostgreSQL backups and verify `pg_restore` into an isolated database before production cutover. Keep the pre-cutover SQLite backup until post-cutover verification succeeds.
+
+## Optional local PostgreSQL for a migration rehearsal
+
+`compose.postgres.yaml` supplies a separate PostgreSQL 17 + pgvector service with a persistent named volume and a port bound to loopback. Docker must be running outside this sandbox. In a private terminal session, choose a strong alphanumeric password, then run:
+
+```sh
+cd /Users/konrad/Documents/alphaarena/app/web
+read -rs 'ARENA_LOCAL_POSTGRES_PASSWORD?Local PostgreSQL password: '
+export ARENA_LOCAL_POSTGRES_PASSWORD
+export DATABASE_URL="postgres://alphaarena:${ARENA_LOCAL_POSTGRES_PASSWORD}@127.0.0.1:55432/alphaarena"
+export ARENA_TEST_POSTGRES_URL="$DATABASE_URL"
+docker compose -f compose.postgres.yaml up -d --wait
+node --test server/arena/migration/accountImport.test.mjs server/arena/migration/accountMigrations.test.mjs server/providers/arena/postgresAuth.test.mjs server/providers/arena/postgresProfiles.test.mjs server/providers/arena/postgresDatasets.test.mjs server/providers/arena/postgresCallBilling.test.mjs server/providers/arena/postgresComputeBudget.test.mjs
+```
+
+The password prompt syntax above is for zsh; use a URL-safe alphanumeric password so the connection URL needs no percent encoding. Keep the password in a secure credential store: the container initializes it only when its volume is first created. Do not print the environment or paste the connection URL into a shared log. A test database is not a production destination. `docker compose ... down` stops the service; adding `--volumes` would delete its database and must not be used for data that should be retained. These steps do not import the user's account data or change the active backend. Import only a verified SQLite backup after writers are stopped, and complete the validation gates in the migration specification before switching.

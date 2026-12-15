@@ -11,6 +11,7 @@ import {
   NOMINATIM_MAX_PENDING,
   isNominatimBusy,
   sharedNominatimGate,
+  setSharedNominatimGate,
 } from './nominatimGate.js';
 import {
   NOMINATIM_CACHE_TTL_MS,
@@ -23,6 +24,22 @@ import {
   outlineBias,
   selectOutlineResult,
 } from './outlineSelect.js';
+
+// A shared gate can be installed on more than one local HTTP server. Release
+// its PostgreSQL pool only when the last owning server closes.
+const gateServers = new WeakMap();
+function followGateServer(server, gate, shared) {
+  if (!server?.httpServer?.once || !gate?.close) return;
+  const previous = gateServers.get(gate) ?? 0;
+  gateServers.set(gate, previous + 1);
+  server.httpServer.once('close', () => {
+    const remaining = (gateServers.get(gate) ?? 1) - 1;
+    if (remaining > 0) { gateServers.set(gate, remaining); return; }
+    gateServers.delete(gate);
+    if (shared && sharedNominatimGate() === gate) setSharedNominatimGate();
+    void Promise.resolve().then(() => gate.close()).catch(() => {});
+  });
+}
 
 const NOMINATIM_SEARCH_MAX_QUERY = 200;
 
@@ -509,9 +526,11 @@ export function geocodeProxy({
   return {
     name: 'geocode-proxy',
     configureServer(server) {
+      followGateServer(server, currentGate(), !gate);
       install(server.middlewares);
     },
     configurePreviewServer(server) {
+      followGateServer(server, currentGate(), !gate);
       install(server.middlewares);
     },
   };

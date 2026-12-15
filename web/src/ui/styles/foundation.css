@@ -33,10 +33,9 @@
   --dock-label-font-weight: 500;
   --dock-label-letter-spacing: 0.13rem;
   --transition-smooth: 300ms cubic-bezier(0.4, 0, 0.2, 1);
-  /* The side stacks clear the 52px edge gutter that holds the vertical HUD
-     readout, plus the floating panel rail (42px) and its 6px gap. */
+  /* View panels open over the globe with a small edge inset. */
   --panel-rail-clearance: 48px;
-  --left-stack-x: calc(52px + var(--panel-rail-clearance));
+  --left-stack-x: 16px;
   --right-rail-x: calc(52px + var(--panel-rail-clearance));
   --left-stack-top: 26vh;
   --left-stack-gap: 72px;

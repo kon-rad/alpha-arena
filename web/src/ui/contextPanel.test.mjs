@@ -406,6 +406,23 @@ test('Context owns the right rail and keeps the Radio fold hidden until needed',
   assert.ok($('#context-body'));
 });
 
+test('Context drawer resizes from its left edge using the keyboard', async (t) => {
+  const { $ } = fixture(t, [flightsOn([])]);
+  await nextTick();
+  const handle = $('.arena-drawer-resize');
+  const rail = $('#right-context-rail');
+  assert.ok(handle);
+  assert.equal(rail.style.getPropertyValue('--arena-drawer-width'), '380px');
+  handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+  await nextTick();
+  assert.equal(rail.style.getPropertyValue('--arena-drawer-width'), '404px');
+  handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+  await nextTick();
+  assert.equal(rail.style.getPropertyValue('--arena-drawer-width'), '280px');
+  assert.equal($('#global-context-panel .context-search-toggle'), null);
+  assert.equal($('#global-context-panel .context-dock-btn'), null);
+});
+
 const NEAREST = '.nearby-lists__row--nearest button';
 
 // With three or more layers on, layer cards start folded: open them all,

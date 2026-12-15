@@ -351,7 +351,7 @@ export function initGeoFileImport({
   // ---- controls ----------------------------------------------------------
   // The view opens the picker; its pick and the row buttons call these.
   const disconnect = connect({
-    importGeoFiles: (files) => void importFiles(files),
+    importGeoFiles: (files) => importFiles(files),
     toggleGeoImport: (id) => setVisible(id, !find(id)?.visible),
     flyToGeoImport: flyTo,
     removeGeoImport: remove,

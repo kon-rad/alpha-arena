@@ -30,6 +30,63 @@ const _aisStreamTracks = new Map();
 const _aisStreamTrackPending = new Map();
 /** @type {Set<string>} The stations' MMSIs, least recently updated first. */
 const _aisStreamStations = new Set();
+/** @type {((row: object) => void) | null} Optional non-blocking persistence tap. */
+let _aisVesselObserver = null;
+
+/** Register or clear an optional observer invoked on every ingested AIS position row. */
+export function setAisVesselObserver(fn) {
+  _aisVesselObserver = typeof fn === 'function' ? fn : null;
+}
+
+/**
+ * Rehydrate the in-memory AIS vessel cache from persisted PostgreSQL entities
+ * on server cold start. Does not re-trigger the persistence observer.
+ * @param {Array<{entityId:string,observedAt:string,lat:number,lon:number,attributes?:object}>} entities
+ * @returns {number} Number of vessels restored.
+ */
+export function hydrateAisVessels(entities) {
+  if (!Array.isArray(entities) || !entities.length) return 0;
+  let restored = 0;
+  for (const entity of entities) {
+    const attr = entity?.attributes || {};
+    const mmsi = normalizeMmsi(entity?.entityId ?? attr.mmsi);
+    const lat = numberValue(entity?.lat ?? attr.lat);
+    const lon = numberValue(entity?.lon ?? attr.lon);
+    if (!mmsi || !isAvailableAisPosition(lat, lon) || _aisStreamVessels.has(mmsi)) {
+      continue;
+    }
+    const observedMs = Date.parse(entity.observedAt || attr.last_position_UTC || '');
+    const updatedAt = Number.isFinite(observedMs) ? observedMs : Date.now();
+    const row = {
+      lat,
+      lon,
+      name: stringValue(attr.name) || `MMSI ${mmsi}`,
+      mmsi,
+      imo: stringValue(attr.imo),
+      type: stringValue(attr.type),
+      destination: stringValue(attr.destination),
+      length: attr.length ?? null,
+      beam: attr.beam ?? null,
+      speed: attr.speed ?? null,
+      course: attr.course ?? null,
+      heading: attr.heading ?? null,
+      last_position_UTC: new Date(updatedAt).toISOString(),
+      last_position_epoch: Number.isFinite(attr.last_position_epoch)
+        ? attr.last_position_epoch
+        : Math.floor(updatedAt / 1000),
+      ...(attr.virtual ? { virtual: true } : {}),
+      ...(Number.isFinite(attr.altitude) ? { altitude: attr.altitude } : {}),
+      _updatedAt: updatedAt,
+      _worldwide: true,
+    };
+    row._kind = nonVesselKind(row);
+    _aisStreamVessels.set(mmsi, row);
+    keepStationsCapped(mmsi, row);
+    restored++;
+    if (_aisStreamVessels.size >= AISSTREAM_CACHE_MAX) break;
+  }
+  return restored;
+}
 
 /**
  * Store one parsed AIS envelope.
@@ -187,6 +244,13 @@ export function ingestAisStreamEnvelope(envelope, worldwide = false) {
     lon,
     aisEpochSeconds(metadata.time_utc ?? metadata.TimeUtc),
   );
+  if (_aisVesselObserver) {
+    try {
+      _aisVesselObserver(row);
+    } catch {
+      /* fail-soft: persistence never interrupts live AIS ingest */
+    }
+  }
 
   // A full cache gives up the row heard longest ago, whatever it is.
   while (_aisStreamVessels.size > AISSTREAM_CACHE_MAX)

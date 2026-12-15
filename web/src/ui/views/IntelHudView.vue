@@ -62,22 +62,7 @@ onBeforeUnmount(() => {
   >
     <div class="hud-sonar" aria-hidden="true"></div>
     <div class="hud-corner hud-top-left">
-      <div class="hud-bracket">┌</div>
-      <div class="hud-content">
-        <div class="hud-readout">
-          <div class="hud-classification">
-            <span class="hud-clearance-tier">{{ view.classification }}</span><template v-if="view.system">{{ ' ' }}<span class="hud-clearance-sep" aria-hidden="true">//</span>{{ ' ' }}<span class="hud-clearance-handle">{{ view.system }}</span></template>
-          </div>
-        </div>
-        <div class="hud-summary-wrap">
-          <div v-if="view.wherePrimary" class="hud-readout">
-            <div class="hud-where" id="hud-where">
-              <span class="hud-where-primary">{{ view.wherePrimary }}</span><span v-if="view.whereSecondary" class="hud-where-secondary">{{ ' · ' }}{{ view.whereSecondary }}</span>
-            </div>
-          </div>
-          <div class="hud-readout"><div class="hud-summary" id="hud-summary" v-text-data="view.summary"></div></div>
-        </div>
-      </div>
+      <div class="hud-bracket" aria-hidden="true"></div>
     </div>
     <div class="hud-corner hud-top-right">
       <div class="hud-content" style="text-align: right">
@@ -87,10 +72,19 @@ onBeforeUnmount(() => {
       <div class="hud-bracket">┐</div>
     </div>
     <div class="hud-corner hud-bottom-left">
-      <div class="hud-bracket">└</div>
-      <div class="hud-content">
-        <div class="hud-readout"><div id="hud-mgrs" v-text-data="view.mgrs"></div></div>
-        <div class="hud-readout"><div id="hud-latlon" v-text-data="view.latlon"></div></div>
+      <div class="hud-content hud-position-data">
+        <div v-if="view.wherePrimary" class="hud-position-group">
+          <div class="hud-code-line" id="hud-where"><span class="hud-where-primary">{{ view.wherePrimary }}</span><span v-if="view.whereSecondary" class="hud-where-secondary"> · {{ view.whereSecondary }}</span></div>
+        </div>
+        <div v-if="view.summary" class="hud-position-group">
+          <div class="hud-code-line" id="hud-summary" v-text-data="view.summary"></div>
+        </div>
+        <div v-if="view.mgrs" class="hud-position-group">
+          <div class="hud-code-line" id="hud-mgrs" v-text-data="view.mgrs"></div>
+        </div>
+        <div v-if="view.latlon" class="hud-position-group">
+          <div class="hud-code-line" id="hud-latlon" v-text-data="view.latlon"></div>
+        </div>
       </div>
     </div>
     <div class="hud-corner hud-bottom-right">

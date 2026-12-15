@@ -233,9 +233,8 @@
   pointer-events: auto;
   transition: top var(--transition-fast);
 }
-/* Each rail keeps its outer edge at the screen-side clearance, so a rail that
-   widens (labelled pills while its side has no open panel) grows toward the
-   middle of the screen. Collapsed, it sits 6px outside its stack. */
+/* Rails remain available for alternate layouts; ArenaDesk routes left-panel
+   selection through its View menu. */
 .gev-panel-rail--left {
   inset-inline-start: calc(-1 * var(--panel-rail-clearance));
 }

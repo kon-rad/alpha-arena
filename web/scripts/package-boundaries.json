@@ -493,6 +493,25 @@
       "src/ui/views/panels/VoiceControl.vue",
       "src/ui/views/panels/VoiceVisualizer.vue",
       "src/ui/views/panels/WindInspectionMarker.vue",
+      "src/arena/avatarVideo.js",
+      "src/arena/hostedAvatar.js",
+      "src/arena/callCheckout.js",
+      "src/arena/hederaTransfer.js",
+      "src/arena/callAudio.js",
+      "src/arena/dataPurchase.js",
+      "src/arena/gestures.js",
+      "src/arena/globe.js",
+      "src/ui/views/panels/AnalystCall.vue",
+      "src/ui/views/panels/ArenaCallWindow.vue",
+      "src/ui/views/panels/ArenaCharacters.vue",
+      "src/ui/views/panels/ArenaPayout.vue",
+      "src/ui/views/panels/ArenaDataMarket.vue",
+      "src/ui/views/panels/ArenaDesk.vue",
+      "src/ui/views/panels/ArenaGestures.vue",
+      "src/ui/views/panels/ArenaAccount.vue",
+      "src/ui/views/panels/ArenaBrowser.vue",
+      "src/ui/views/panels/ArenaOverview.vue",
+      "src/ui/views/panels/ArenaProfit.vue",
       "src/ui/views/panels/WorldTimeline.vue",
       "src/ui/views/stories/ExploreScreen.vue",
       "src/ui/views/stories/StoriesHeader.vue",
@@ -503,7 +522,14 @@
       "src/ui/vueRuntime.js",
       "src/voice/control.js"
     ],
-    "external": ["vue", "pinia", "vue-i18n", "pbf", "@mapbox/vector-tile"]
+    "external": [
+      "@mediapipe/tasks-vision",
+      "vue",
+      "pinia",
+      "vue-i18n",
+      "pbf",
+      "@mapbox/vector-tile"
+    ]
   },
   "i18n": {
     "exports": ["./i18n"],
@@ -1603,6 +1629,7 @@
   "ui-shell": {
     "exports": ["./ui/shell"],
     "modules": [
+      "src/arena/globe.js",
       "src/app/stateChannel.js",
       "src/bloom.js",
       "src/browserStorage.js",
@@ -4836,6 +4863,7 @@
       "./voice/actions"
     ],
     "modules": [
+      "src/arena/globe.js",
       "src/data/layerCodeWords.js",
       "src/layers/streetLevel/cityMarkers.js",
       "scripts/qa-street-level.mjs",

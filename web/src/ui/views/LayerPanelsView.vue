@@ -4,6 +4,7 @@ import { useLayerFinderStore } from '../stores/layerFinder.js';
 import { storeToRefs } from 'pinia';
 import { t } from '../../i18n/index.js';
 import UiButton from '../kit/UiButton.vue';
+import UiIcon from '../kit/UiIcon.vue';
 import RailPanel from '../rail/RailPanel.vue';
 import { useSceneSharingStore } from '../stores/sceneSharing.js';
 import { useSceneStore } from '../stores/scenes.js';
@@ -19,15 +20,19 @@ import UiSelect from '../kit/UiSelect.js';
 import LayerSectionIndex from './panels/LayerSectionIndex.vue';
 import LayerFinder from './panels/LayerFinder.vue';
 import SmartLayersSwitch from './panels/SmartLayersSwitch.vue';
-import DataLibraryBrowse from './panels/DataLibraryBrowse.vue';
+import DataLibraryDialog from './panels/DataLibraryDialog.vue';
+import { useDataLibraryStore } from '../stores/dataLibrary.js';
 
+const { view: libraryView } = storeToRefs(useDataLibraryStore());
 const finder = useLayerFinderStore();
 const toggleList = ref(null);
 let detachFinderControls;
 onMounted(() => {
   detachFinderControls = finder.attachControls(toggleList.value);
 });
-onBeforeUnmount(() => detachFinderControls?.());
+onBeforeUnmount(() => {
+  detachFinderControls?.();
+});
 
 // Scene sharing (src/scenes/sharing.js) offers its authoring bar and presents
 // its dialog through this store; without this view, neither is drawn.
@@ -86,17 +91,17 @@ onBeforeUnmount(() => stopOpenClass?.());
   <div id="left-panel-stack" ref="stack" class="ui-scroll">
   <!-- Data Layer Toggle Panel -->
   <RailPanel id="data-panel" start-collapsed class="active" :title="t('DATA LAYERS')">
+    <template #title><UiIcon name="layers" :size="15" /><span class="panel-title">{{ t('DATA LAYERS') }}</span></template>
     <template #actions><LayerFinder part="buttons" /></template>
     <SmartLayersSwitch />
     <LayerFinder part="bar" />
     <div id="data-toggles" ref="toggleList" class="data-toggle-list ui-scroll"></div>
     <LayerSectionIndex />
-    <!-- Data Library: Browse and its dialog (src/ui/libraryBrowser.js). -->
-    <DataLibraryBrowse />
   </RailPanel>
 
   <!-- Utilities: Directions (LayerPanel renders its row here), Draw, Import -->
   <RailPanel id="utilities-panel" start-collapsed :title="t('UTILITIES')" :hint="t('Directions, drawing and your own files')" scroll>
+    <template #title><UiIcon name="handyman" :size="15" /><span class="panel-title" :title="t('Directions, drawing and your own files')">{{ t('UTILITIES') }}</span></template>
     <div id="utilities-toggles" class="data-toggle-list utilities-list"></div>
     <div class="utilities-tools"><DrawControls /><GeoImport /></div>
   </RailPanel>
@@ -104,6 +109,7 @@ onBeforeUnmount(() => stopOpenClass?.());
 
   <!-- Scene Director Panel -->
   <RailPanel id="scene-panel" start-collapsed v-class-toggle="{ running: scene?.running, 'has-shots': scene?.hasShots }" :title="t('AUTHORING')" :hint="t('Create and edit scenes')" scroll>
+      <template #title><UiIcon name="movie" :size="15" /><span class="panel-title" :title="t('Create and edit scenes')">{{ t('AUTHORING') }}</span></template>
       <p class="scene-step-heading">{{ t('SCENE') }}</p>
       <div class="scene-controls">
         <UiSelect class="gev-field" id="scene-select" :aria-label="t('Scene')" :disabled="off('select')" @update:model-value="scenes.act('selectScene', $event)"><SceneOptions /></UiSelect>
@@ -151,6 +157,7 @@ onBeforeUnmount(() => stopOpenClass?.());
 
   </div>
   <Teleport to="body">
+    <DataLibraryDialog v-if="libraryView" :view="libraryView" />
     <SceneDialog v-if="dialog" :key="dialog.id" :view="dialog" />
   </Teleport>
 </template>

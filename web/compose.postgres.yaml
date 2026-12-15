@@ -1,0 +1,21 @@
+# Optional local PostgreSQL for AlphaArena migration and integration tests.
+# Set ARENA_LOCAL_POSTGRES_PASSWORD in your shell before running Compose.
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: alphaarena
+      POSTGRES_DB: alphaarena
+      POSTGRES_PASSWORD: ${ARENA_LOCAL_POSTGRES_PASSWORD:?Set ARENA_LOCAL_POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${ARENA_LOCAL_POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - arena-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U alphaarena -d alphaarena"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+volumes:
+  arena-postgres-data:
