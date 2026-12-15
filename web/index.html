@@ -13,7 +13,7 @@
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
-  <meta name="theme-color" content="#0a0a0f" />
+  <meta name="theme-color" content="#05090e" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
@@ -43,10 +43,20 @@
 
   <!-- Loading screen -->
   <div id="loading-screen">
+    <canvas id="loader-canvas" aria-hidden="true"></canvas>
     <div class="loader-content">
-      <span class="loader-logo brand-logo" data-logo-gaze data-logo-src="/logo.svg" aria-hidden="true"><img src="/logo.svg" alt="" /></span>
+      <div class="loader-frame">
+        <span class="loader-logo brand-logo" data-logo-gaze data-logo-src="/logo.svg" aria-hidden="true"><img src="/logo.svg" alt="" /></span>
+      </div>
       <h2 translate="no">ALPHA<span class="title-accent">ARENA</span></h2>
-      <p class="loader-status" data-i18n>Initializing photorealistic world...</p>
+      <p class="loader-status" data-i18n>Initializing geospatial data marketplace...</p>
+      <div class="loader-telemetry" aria-hidden="true">
+        <span class="loader-telemetry__pill">● 3D GLOBE</span>
+        <span class="loader-telemetry__pill">BASE USDC</span>
+        <span class="loader-telemetry__pill" id="loader-coords">0.00°N · 0.00°E</span>
+      </div>
+      <div class="loader-bar" aria-hidden="true"><span class="loader-bar__fill"></span></div>
+      <p class="loader-hint" aria-hidden="true">MOVE POINTER TO TRACK · CLICK TO PING</p>
     </div>
   </div>
 

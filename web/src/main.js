@@ -3,6 +3,9 @@ import { startPageLocale } from './i18n/page.js';
 import { describeError } from './app/errors.js';
 import { t } from './i18n/index.js';
 import { PHOTON_SETTING as photonSetting } from './search/photonSetting.js';
+import { initLoaderAnimation } from './ui/loaderAnimation.js';
+
+initLoaderAnimation(document);
 
 if (typeof fetch === 'function') {
   fetch('/api/v1/visitors/ping', { method: 'POST', keepalive: true }).catch(
