@@ -120,14 +120,14 @@ watch(step, async () => {
     ?.focus?.({ preventScroll: true });
 });
 const TITLES = [
-  msg('Welcome to God\'s Eye View'),
+  msg('Welcome to AlphaArena'),
   msg('Where do you want to start?'),
-  msg('Three things to know'),
+  msg('How AlphaArena works'),
 ];
 const LEADS = [
-  msg('It feels like a forbidden cockpit—then you realize the sources are public and the data is real.'),
-  msg('Pick one to begin with. You can change everything later.'),
-  msg('That is all you need to get going.'),
+  msg('A 3D geospatial globe and crypto data marketplace for humans and AI agents. Overlay live feeds, subscribe to category packs with Base USDC, or publish and sell your own datasets.'),
+  msg('Pick a starting view. You can toggle free layers, subscribe to packs, or add marketplace overlays anytime.'),
+  msg('Three core capabilities to get started.'),
 ];
 
 // A callout opens from the chip's start edge unless that would run past the
@@ -175,7 +175,7 @@ function onSuppress(event) {
   <aside v-if="!launcher?.removed" id="first-run-launcher" role="dialog" aria-labelledby="first-run-title" aria-describedby="first-run-description" :class="{ visible: launcher?.visible }" :hidden="!launcher?.shown" :aria-hidden="launcher?.closing ? 'true' : undefined" :aria-busy="launcher?.busy ?? undefined" :data-state="launcher?.state ?? undefined">
     <div class="first-run-scanline" aria-hidden="true"></div>
     <header class="first-run-header">
-      <span class="first-run-kicker">{{ t('MISSION CONTROL · FIRST LAUNCH') }}</span>
+      <span class="first-run-kicker">{{ t('ALPHAARENA · FIRST LAUNCH') }}</span>
       <ol role="img" class="first-run-dots" :aria-label="t('Step {step} of {total}', { step, total: STEPS })">
         <li v-for="n in STEPS" :key="n" :class="{ on: n === step, done: n < step }" aria-hidden="true"></li>
       </ol>
@@ -199,11 +199,11 @@ function onSuppress(event) {
           <div class="first-run-mode" role="listitem" data-first-run-mode="god">
             <div class="first-run-preview first-run-preview--god" aria-hidden="true"><i><svg class="first-run-globe" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1"><circle cx="32" cy="32" r="26" /><path d="M6 32h52M10 19h44M10 45h44" /><g class="first-run-meridians"><ellipse cx="32" cy="32" rx="26" ry="26" style="--m: 0" /><ellipse cx="32" cy="32" rx="26" ry="26" style="--m: 0.38" /><ellipse cx="32" cy="32" rx="26" ry="26" style="--m: 0.71" /><ellipse cx="32" cy="32" rx="26" ry="26" style="--m: 0.92" /></g></svg></i><svg class="first-run-callouts" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1"><path class="first-run-brackets" d="M8 18V8h10M102 8h10v10M112 102v10h-10M18 112H8v-10" /><circle class="first-run-orbit" cx="60" cy="60" r="34" /><g class="first-run-callout first-run-callout--a"><circle class="first-run-blip" cx="69" cy="50" r="1.6" /><circle class="first-run-ping" cx="69" cy="50" r="1.6" /><polyline class="first-run-leader" points="69,50 86,33 108,33" pathLength="1" /><path class="first-run-label" d="M88 29h18M88 37h11" /></g><g class="first-run-callout first-run-callout--b"><circle class="first-run-blip" cx="50" cy="71" r="1.6" /><circle class="first-run-ping" cx="50" cy="71" r="1.6" /><polyline class="first-run-leader" points="50,71 33,88 12,88" pathLength="1" /><path class="first-run-label" d="M14 84h18M14 92h11" /></g><g class="first-run-time"><line class="first-run-time-track" x1="26" y1="106" x2="94" y2="106" /><path class="first-run-time-ticks" d="M26 104v4 M34.5 105v2 M43 104v4 M51.5 105v2 M60 104v4 M68.5 105v2 M77 104v4 M85.5 105v2 M94 104v4" /><line class="first-run-time-played" x1="26" y1="106" x2="94" y2="106" /><g class="first-run-time-head"><line x1="26" y1="101" x2="26" y2="111" /><path d="M24 100h4l-2 2.5z" /></g></g></svg></div>
             <div class="first-run-mode-body">
-              <p class="first-run-mode-title"><strong>{{ t('Keyhole') }}</strong> <span class="first-run-tag">{{ t('CINEMATIC') }}</span></p>
-              <p class="first-run-mode-copy">{{ t('The spy-satellite simulator: circular scope, tactical HUD, and FLIR/NVG looks. For exploring.') }}</p>
+              <p class="first-run-mode-title"><strong>{{ t('3D Globe Console') }}</strong> <span class="first-run-tag">{{ t('ACTIVE') }}</span></p>
+              <p class="first-run-mode-copy">{{ t('Explore live geospatial overlays on a photorealistic 3D globe, subscribe to 30-day category packs with Base USDC credits, and track geo-linked Polymarket News.') }}</p>
               <ul class="first-run-mode-points">
-                <li>{{ t('Tactical HUD') }}</li>
-                <li>{{ t('FLIR, NVG & CRT') }}</li>
+                <li>{{ t('Free Baseline + 8 Category Packs') }}</li>
+                <li>{{ t('Base USDC Credits & 80/20 Marketplace') }}</li>
               </ul>
             </div>
             <span class="first-run-radio" aria-hidden="true"></span>
@@ -211,8 +211,8 @@ function onSuppress(event) {
           <div class="first-run-mode" role="listitem" data-first-run-mode="analyst">
             <div class="first-run-preview first-run-preview--analyst" aria-hidden="true"><i></i></div>
             <div class="first-run-mode-body">
-              <p class="first-run-mode-title"><strong>{{ t('Analyst') }}</strong> <span class="first-run-tag first-run-tag--soon">{{ t('COMING SOON') }}</span></p>
-              <p class="first-run-mode-copy">{{ t('A cleaner, readable view where every value shows its source. For research and reporting.') }}</p>
+              <p class="first-run-mode-title"><strong>{{ t('For Agents & Publishers') }}</strong> <span class="first-run-tag">{{ t('API') }}</span></p>
+              <p class="first-run-mode-copy">{{ t('Agents and humans share the same catalog: query subscribed layers via API or publish GeoJSON datasets and keep 80% of every sale.') }}</p>
             </div>
             <span class="first-run-radio" aria-hidden="true"></span>
           </div>
@@ -246,64 +246,35 @@ function onSuppress(event) {
       <div v-else key="3" class="first-run-step">
       <ul class="first-run-tips">
         <li class="first-run-tip first-run-tip--search">
-          <span class="first-run-tip-art" aria-hidden="true"><UiIcon name="search" :size="null" /><i class="first-run-tip-caret"></i></span>
-          <strong>{{ t('Search places') }}</strong>
-          <small>{{ t('Type a place into the search bar.') }}</small>
+          <span class="first-run-tip-art" aria-hidden="true"><UiIcon name="layers" :size="null" /><i class="first-run-tip-caret"></i></span>
+          <strong>{{ t('Subscribe or add data') }}</strong>
+          <small>{{ t('Use free baseline layers, subscribe to 30-day category packs with Base USDC, or buy individual GeoJSON datasets.') }}</small>
         </li>
         <li class="first-run-tip first-run-tip--layers">
-          <span class="first-run-tip-art" aria-hidden="true"><UiIcon name="layers" :size="null" /><i class="first-run-tip-dot"></i></span>
-          <strong>{{ t('Turn on layers') }}</strong>
-          <small>{{ t('Turn layers on to see flights, ships, cameras, weather and more.') }}</small>
+          <span class="first-run-tip-art" aria-hidden="true"><UiIcon name="public" :size="null" /><i class="first-run-tip-dot"></i></span>
+          <strong>{{ t('Overlay on the 3D globe') }}</strong>
+          <small>{{ t('Every enabled pack or dataset immediately renders on the globe with live health, attribution, and click-to-inspect details.') }}</small>
         </li>
         <li class="first-run-tip first-run-tip--context">
-          <span class="first-run-tip-art" aria-hidden="true"><UiIcon name="my_location" :size="null" /><i class="first-run-tip-ring"></i></span>
-          <strong>{{ t('Click anything') }}</strong>
-          <small>{{ t('Select a map item to see its details.') }}</small>
+          <span class="first-run-tip-art" aria-hidden="true"><UiIcon name="upload_file" :size="null" /><i class="first-run-tip-ring"></i></span>
+          <strong>{{ t('Sell your own datasets (80/20)') }}</strong>
+          <small>{{ t('Humans and AI agents can publish GeoJSON overlays, set a USDC price, and earn 80% per sale (20% app treasury fee).') }}</small>
         </li>
       </ul>
       <section class="first-run-section" aria-labelledby="first-run-deeper-heading">
-        <h3 id="first-run-deeper-heading" class="first-run-section-title">{{ t('Go deeper') }}</h3>
-        <div v-if="stories.available" class="first-run-link-card first-run-stories">
-          <div class="first-run-preview first-run-preview--stories" aria-hidden="true"><UiIcon name="movie" :size="null" /></div>
-          <div class="first-run-link-body">
-            <p class="first-run-mode-title"><strong translate="no">GEV Stories</strong> <span class="first-run-tag">{{ t('NEW') }}</span></p>
-            <p class="first-run-mode-copy">{{ t('Curated, interactive views of what is happening on Earth. Play one, take over the map whenever you like, then pick the story back up.') }}</p>
-          </div>
-          <UiButton class="first-run-link-button" data-first-run-stories :aria-disabled="String(settling || launcher?.busy === 'true')" @click="openStories">{{ t('BROWSE STORIES') }}</UiButton>
-        </div>
-      </section>
-
-
-      <section class="first-run-section" aria-labelledby="first-run-more-heading">
-        <h3 id="first-run-more-heading" class="first-run-section-title">{{ t('More from Halfpixel') }}</h3>
-        <div class="first-run-link-row first-run-link-row--chips" @pointerover="alignCallout" @focusin="alignCallout">
-          <a class="first-run-link-card first-run-link-card--quiet" :href="FIRST_RUN_LINKS.youtube" :data-callout="t('Bilawal on YouTube')" target="_blank" rel="noopener noreferrer">
-            <span class="first-run-link-badge" aria-hidden="true">▶</span>
-            <span class="first-run-link-body"><strong translate="no">YouTube</strong></span>
+        <h3 id="first-run-deeper-heading" class="first-run-section-title">{{ t('Documentation & Marketplace') }}</h3>
+        <div class="first-run-link-row first-run-link-row--chips">
+          <a class="first-run-link-card first-run-link-card--quiet" href="/about" @click="controls?.dismiss()">
+            <span class="first-run-link-badge" aria-hidden="true">i</span>
+            <span class="first-run-link-body"><strong>{{ t('About & Data Overlay Standard') }}</strong></span>
           </a>
-          <a class="first-run-link-card first-run-link-card--quiet" :href="FIRST_RUN_LINKS.x" :data-callout="t('Bilawal on {site}', { site: 'X' })" target="_blank" rel="noopener noreferrer">
-            <span class="first-run-link-badge" aria-hidden="true">X</span>
-            <span class="first-run-link-body"><strong translate="no">X</strong></span>
+          <a class="first-run-link-card first-run-link-card--quiet" href="/data" @click="controls?.dismiss()">
+            <span class="first-run-link-badge" aria-hidden="true">◈</span>
+            <span class="first-run-link-body"><strong>{{ t('Open Data Marketplace') }}</strong></span>
           </a>
-          <a class="first-run-link-card first-run-link-card--quiet" :href="FIRST_RUN_LINKS.instagram" :data-callout="t('Bilawal on {site}', { site: 'Instagram' })" target="_blank" rel="noopener noreferrer">
-            <span class="first-run-link-badge" aria-hidden="true">IG</span>
-            <span class="first-run-link-body"><strong translate="no">Instagram</strong></span>
-          </a>
-          <a class="first-run-link-card first-run-link-card--quiet" :href="FIRST_RUN_LINKS.linkedin" :data-callout="t('Bilawal on {site}', { site: 'LinkedIn' })" target="_blank" rel="noopener noreferrer">
-            <span class="first-run-link-badge" aria-hidden="true">in</span>
-            <span class="first-run-link-body"><strong translate="no">LinkedIn</strong></span>
-          </a>
-          <a class="first-run-link-card first-run-link-card--quiet" :href="FIRST_RUN_LINKS.website" :data-callout="t('Bilawal\'s website')" target="_blank" rel="noopener noreferrer">
-            <span class="first-run-link-badge" aria-hidden="true">B</span>
-            <span class="first-run-link-body"><strong translate="no">bilawal.ai</strong></span>
-          </a>
-          <a class="first-run-link-card first-run-link-card--quiet" :href="FIRST_RUN_LINKS.halfpixel" :data-callout="t('The studio behind GEV')" target="_blank" rel="noopener noreferrer">
-            <span class="first-run-link-badge" aria-hidden="true">HP</span>
-            <span class="first-run-link-body"><strong translate="no">halfpixel.ai</strong></span>
-          </a>
-          <a class="first-run-link-card first-run-link-card--quiet" :href="FIRST_RUN_LINKS.source" target="_blank" rel="noopener noreferrer" :data-callout="t('Open source. Self-host, fork, add a layer.')">
-            <span class="first-run-link-badge" aria-hidden="true">&lt;/&gt;</span>
-            <span class="first-run-link-body"><strong translate="no">GitHub</strong></span>
+          <a class="first-run-link-card first-run-link-card--quiet" href="/agents-api" @click="controls?.dismiss()">
+            <span class="first-run-link-badge" aria-hidden="true">⚡</span>
+            <span class="first-run-link-body"><strong>{{ t('For Agents API') }}</strong></span>
           </a>
         </div>
       </section>
@@ -322,7 +293,7 @@ function onSuppress(event) {
            says (a clean globe by default). -->
       <UiButton v-if="step > 1" class="first-run-back" :aria-disabled="String(settling || launcher?.busy === 'true')" @click="go(step - 1, $event)">{{ t('BACK') }}</UiButton>
       <UiButton class="first-run-enter" :data-first-run-choice="step === STEPS ? start : undefined" :data-first-run-next="step < STEPS ? '' : undefined" data-first-run-primary aria-describedby="first-run-title first-run-description" @pointerdown="onPrimaryDown" @keydown.enter="onPrimaryKeydown" :aria-disabled="String(settling || launcher?.busy === 'true')" @click="onPrimary">
-        {{ step < STEPS ? t('NEXT') : t('ENTER KEYHOLE') }} <UiIcon name="arrow_forward" :size="null" />
+        {{ step < STEPS ? t('NEXT') : t('ENTER ALPHAARENA') }} <UiIcon name="arrow_forward" :size="null" />
       </UiButton>
     </div>
 

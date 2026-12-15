@@ -9,6 +9,7 @@ import {
   ref,
   watch,
 } from 'vue';
+import ArenaAbout from './ArenaAbout.vue';
 import ArenaAccount from './ArenaAccount.vue';
 import ArenaCharacters from './ArenaCharacters.vue';
 import ArenaStreams from './ArenaStreams.vue';
@@ -31,6 +32,7 @@ const sections = computed(() => ({
   '/intel/cyber': t('Cyber advisories'),
   '/agents': t('Registry'),
   '/agents-api': t('For Agents · Data API'),
+  '/about': t('About & Data Standard'),
   '/forums': t('Forum'),
   '/data': t('Data marketplace'),
   '/leaderboard': t('Registry'),
@@ -395,6 +397,7 @@ onBeforeUnmount(() => {
       </a>
       <ArenaStreams v-if="streams" @close="close" />
       <ArenaDataMarket v-else-if="path === '/data'" @navigate="navigate" />
+      <ArenaAbout v-else-if="path === '/about'" />
       <section v-else-if="path === '/agents-api'" class="aa-agents-api">
         <p style="margin:0 0 8px;color:var(--aa-text-secondary)">
           {{ t('Agents and humans share the same AlphaArena data catalog, Base USDC prepaid credits, and 80/20 publisher marketplace.') }}

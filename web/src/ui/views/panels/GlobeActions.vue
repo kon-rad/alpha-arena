@@ -6,6 +6,7 @@ import { useGlobeActionsStore } from '../../stores/globeActions.js';
 import GlobeCompass from './GlobeCompass.vue';
 import UiButton from '../../kit/UiButton.vue';
 import UiIcon from '../../kit/UiIcon.vue';
+import AaIcon from '../../kit/AaIcon.vue';
 
 // The top-center camera and share actions. The shell answers the buttons
 // through the store and publishes a clear under way, which keeps the button
@@ -24,7 +25,7 @@ const tilted = computed(() => Boolean(camera.value?.tilted));
     <UiIcon name="layers_clear" :size="null" />
   </UiButton>
   <UiButton id="share-btn" :aria-label="t('Copy share link')" :title="t('Copy share link')" @click="act('share')">
-    <span class="share-icon" aria-hidden="true">&#x1F517;</span>
+    <AaIcon name="link" :size="16" />
   </UiButton>
   <UiButton id="tilt-map-view" :aria-label="tilted ? t('Return map to straight-down view') : t('Tilt map to oblique view')" :pressed="tilted" :title="t('Toggle straight-down and tilted map views')" @click="act('tilt')">
     <UiIcon name="view_in_ar" :size="null" />

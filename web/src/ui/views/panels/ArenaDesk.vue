@@ -64,6 +64,12 @@ const apps = computed(() => [
     icon: 'smart_toy',
     matches: /^\/agents-api/,
   },
+  {
+    href: '/about',
+    label: t('About'),
+    icon: 'question_mark',
+    matches: /^\/about/,
+  },
 ]);
 const viewOptions = [
   { id: 'pp-toggles', label: () => t('Visual'), icon: 'palette' },

@@ -830,6 +830,7 @@ export class LayerPanel {
       libraryEntry: layer.libraryEntryId || null,
       icon: layer.icon,
       name,
+      sourceLabel: layerSourceText(layer),
       auto,
       count: row.count ? presentLayerCount(layer.stats) : null,
       toggle,
@@ -1123,6 +1124,7 @@ export class LayerPanel {
         loadingLabel: translateStatusLine(stats.loadingLabel.trim()),
       });
     }
+    if (!layer.enabled && !stats.lastUpdate) return '';
     return t('{source} · {ago}', { source, ago });
   }
 

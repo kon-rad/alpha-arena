@@ -9,6 +9,7 @@ import RowSlider from './RowSlider.vue';
 import RowSwitch from './RowSwitch.vue';
 import RowText from './RowText.vue';
 import UiButton from '../kit/UiButton.vue';
+import AaIcon from '../kit/AaIcon.vue';
 import { vClassToggle } from '../rail/classToggle.js';
 
 // The data layer rows under their group headings. LayerPanel presents every
@@ -91,8 +92,11 @@ onBeforeUpdate(() => {
       :data-library-entry="item.libraryEntry || undefined"
       ><div class="data-toggle-top"
         ><div class="data-toggle-left"
-          ><span class="data-icon" aria-hidden="true">{{ item.icon }}</span
-          ><RowText class="data-name" :text="item.name" /></div
+          ><span class="data-icon" aria-hidden="true"><AaIcon :layer-id="item.id" :size="15" /></span
+          ><div class="data-title-stack"
+            ><RowText class="data-name" :text="item.name"
+            /><span v-if="item.sourceLabel" class="data-source-sub">{{ item.sourceLabel }}</span></div
+          ></div
         ><div class="data-toggle-right"
           ><UiButton
             v-if="item.auto"
@@ -116,7 +120,7 @@ onBeforeUpdate(() => {
             >{{ item.toggle.text }}</UiButton
           ></div
         ></div
-      ><RowText tag="div" class="data-toggle-meta" :text="item.meta" /><template
+      ><RowText v-if="item.meta" tag="div" class="data-toggle-meta" :text="item.meta" /><template
         v-if="item.controls"
         ><div class="data-toggle-controls" :hidden="item.controls.hidden"
           ><RailChips
