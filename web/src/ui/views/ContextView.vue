@@ -21,9 +21,7 @@ import { useCockpitStore } from '../stores/cockpit.js';
 import { useRadioStore } from '../stores/radio.js';
 import BhoteKoshiPanel from './panels/BhoteKoshiPanel.vue';
 import EntityCard from './panels/EntityCard.vue';
-import ArenaOverview from './panels/ArenaOverview.vue';
-import HandControlPanel from './panels/HandControlPanel.vue';
-import PredictionMarkets from './panels/PredictionMarkets.vue';
+// Retired right-rail panels (ArenaOverview, PredictionMarkets, HandControlPanel) removed.
 import ViewContext from './panels/ViewContext.vue';
 import MissionDetail from './panels/MissionDetail.vue';
 import PinnedGrid from './panels/PinnedGrid.vue';
@@ -771,7 +769,7 @@ const panelSurface = computed(() =>
 watch(panelSurface, (surface) => { entityCards.panelSurface = surface; }, { immediate: true, flush: 'sync' });
 onBeforeUnmount(() => { entityCards.panelSurface = null; });
 const panelChrome = usePanelChromeStore();
-const drawerPage = ref('overview');
+const drawerPage = ref('inspect');
 const handControlOpen = ref(false);
 // The drawer stays anchored beside the menu while its left edge moves.
 const drawerWidth = ref(380);
@@ -813,8 +811,6 @@ watch(() => entityCard.value?.key, (key) => { if (key) drawerPage.value = 'inspe
 watch(tab, (value) => { drawerPage.value = value; }, { flush: 'sync' });
 onMounted(() => { if (globalThis.matchMedia?.('(max-width: 720px)').matches) drawerPage.value = 'inspect'; });
 const drawerItems = [
-  { id: 'markets', label: 'Prediction markets', icon: 'timeline' },
-  { id: 'overview', label: 'Overview', icon: 'category' },
   { id: 'inspect', label: 'Inspect', icon: 'travel_explore' },
   { id: 'camera', label: 'Camera settings', icon: 'videocam' },
   { id: 'lists', label: 'Lists', icon: 'label' },
@@ -1163,9 +1159,7 @@ watch(contextOpen, (open) => open || pinned.releaseNotice());
 <template>
   <nav class="arena-right-menu" :aria-label="t('Globe panels')">
     <button v-for="item in drawerItems" :key="item.id" type="button" :title="t(item.label)" :aria-label="t(item.label)" :aria-pressed="drawerPage === item.id && contextOpen" @click="openDrawer(item.id)"><UiIcon :name="item.icon" :size="18" /></button>
-    <button class="arena-right-menu__hand" type="button" :title="t('Hand control')" :aria-label="t('Hand control')" :aria-pressed="handControlOpen" @click="handControlOpen = !handControlOpen"><UiIcon name="back_hand" :size="18" /></button>
   </nav>
-  <HandControlPanel v-if="handControlOpen" @close="handControlOpen = false" />
   <!-- Global Context is deliberately independent from the left layer accordion. -->
   <aside id="right-context-rail" class="ui-scroll" :style="{ '--arena-drawer-width': `${drawerWidth}px` }" v-class-toggle="{ 'bhote-event-active': !!bhotePanel }" @keydown.capture="onEscape">
     <div v-if="contextOpen" class="arena-drawer-resize" role="separator" tabindex="0" aria-orientation="vertical" :aria-label="t('Resize context drawer')" :aria-valuemin="drawerMinWidth" :aria-valuemax="drawerMaxWidth()" :aria-valuenow="Math.min(drawerWidth, drawerMaxWidth())" @pointerdown="resizeDrawer" @keydown="resizeDrawerKey"></div>
@@ -1199,8 +1193,6 @@ watch(contextOpen, (open) => open || pinned.releaseNotice());
           <div id="context-tab-panel" :hidden="tab === 'lists'" :role="tabIds.length > 1 ? 'tabpanel' : undefined" :aria-labelledby="tabIds.length > 1 ? `context-tab-${tab === 'lists' ? 'inspect' : tab}` : undefined">
             <template v-if="tab === 'lists'"></template>
             <div v-else-if="showInspect" id="context-tab-view">
-              <ArenaOverview v-if="drawerPage === 'overview'" :active="contextSurfaceShown" />
-              <PredictionMarkets v-if="drawerPage === 'markets'" :active="contextSurfaceShown" />
               <p v-if="drawerPage === 'camera' && !cameraSettingsAvailable">{{ t('Select a camera to see its settings.') }}</p>
               <p v-if="drawerPage === 'lists' && !lists.length">{{ t('Enable a layer with a list to see it here.') }}</p>
               <p v-if="drawerPage === 'pinned' && !pins.length">{{ t('No pins yet.') }}</p>

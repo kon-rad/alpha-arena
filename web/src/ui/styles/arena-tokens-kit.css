@@ -1,0 +1,200 @@
+/* ==========================================================================
+   ALPHAARENA STANDARDIZED SKIN & COMPONENT KIT (tokens-and-kit)
+   90s Desktop Workstation × Civilization / SimCity × Palantir Telemetry
+   Skins existing AlphaArena bones without breaking layout/controller owners.
+   ========================================================================== */
+
+:root {
+  --aa-bg-canvas: #05090e;
+  --aa-surface-glass: rgba(10, 16, 22, 0.90);
+  --aa-surface-panel: #0c131a;
+  --aa-surface-elevated: #121c25;
+  --aa-surface-inset: #070c11;
+  --aa-surface-header: linear-gradient(180deg, #25333c 0%, #141f27 100%);
+  --aa-surface-bar: linear-gradient(180deg, #223039 0%, #101a21 100%);
+  --aa-surface-hover: rgba(166, 234, 213, 0.08);
+  --aa-surface-active: #0c161d;
+
+  --aa-border-subtle: rgba(148, 182, 194, 0.16);
+  --aa-border-default: #334650;
+  --aa-border-strong: #5c7d8a;
+  --aa-border-accent: #22d3ee;
+  --aa-bevel-raised: inset 0 1px rgba(208, 236, 242, 0.16), inset 0 -1px rgba(0, 0, 0, 0.72);
+  --aa-bevel-inset: inset 0 1px rgba(0, 0, 0, 0.65), inset 0 -1px rgba(175, 214, 224, 0.10);
+
+  --aa-font-mono: var(--font-mono, 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace);
+  --aa-font-sans: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, sans-serif);
+  --aa-text-primary: #e2edf0;
+  --aa-text-secondary: #92aab5;
+  --aa-text-muted: #5b727e;
+
+  --aa-mint: #a6ead5;
+  --aa-cyan: #22d3ee;
+  --aa-emerald: #34d399;
+  --aa-amber: #f59e0b;
+  --aa-coral: #f43f5e;
+  --aa-violet: #818cf8;
+
+  --aa-radius-none: 0px;
+  --aa-radius-sm: 2px;
+  --aa-radius-md: 3px;
+  --aa-shadow-window: 0 16px 40px rgba(0, 0, 0, 0.62), inset 0 1px rgba(210, 238, 245, 0.08);
+  --aa-shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.68);
+
+  /* Bridge legacy GEV & Arena tokens to the unified --aa-* palette */
+  --arena-surface: var(--aa-surface-glass);
+  --arena-surface-border: var(--aa-border-default);
+  --arena-accent: var(--aa-cyan);
+  --arena-quiet: var(--aa-text-secondary);
+  --panel-radius: var(--aa-radius-md);
+  --btn-radius: var(--aa-radius-sm);
+}
+
+/* Standardized Reusable Kit Primitives (.aa-*) */
+.aa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  background: var(--aa-surface-elevated);
+  border: 1px solid var(--aa-border-default);
+  border-radius: var(--aa-radius-sm);
+  box-shadow: var(--aa-bevel-raised);
+  color: var(--aa-text-primary);
+  font: 600 11px/1 var(--aa-font-mono);
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.aa-btn:hover:not(:disabled) {
+  border-color: var(--aa-mint);
+  color: var(--aa-mint);
+}
+.aa-btn--primary {
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.24), rgba(16, 114, 134, 0.34));
+  border-color: var(--aa-cyan);
+  color: #e6fbff;
+}
+.aa-btn--primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.36), rgba(16, 114, 134, 0.48));
+  color: #ffffff;
+  border-color: var(--aa-mint);
+}
+.aa-btn--sm { min-height: 24px; padding: 0 8px; font-size: 10px; }
+.aa-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+
+.aa-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--aa-border-default);
+  margin-bottom: 10px;
+}
+.aa-tab {
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--aa-radius-sm) var(--aa-radius-sm) 0 0;
+  color: var(--aa-text-secondary);
+  font: 600 10.5px/1 var(--aa-font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  position: relative;
+  top: 1px;
+}
+.aa-tab:hover { color: var(--aa-text-primary); }
+.aa-tab.is-active {
+  background: var(--aa-surface-panel);
+  border-color: var(--aa-border-default);
+  border-top: 2px solid var(--aa-mint);
+  color: var(--aa-mint);
+}
+
+.aa-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--aa-radius-sm);
+  border: 1px solid var(--aa-border-default);
+  background: var(--aa-surface-inset);
+  font: 700 9.5px/1 var(--aa-font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.aa-badge--live { color: var(--aa-emerald); border-color: rgba(52, 211, 153, 0.45); background: rgba(52, 211, 153, 0.10); }
+.aa-badge--free { color: var(--aa-cyan); border-color: rgba(34, 211, 238, 0.42); background: rgba(34, 211, 238, 0.09); }
+.aa-badge--pack { color: var(--aa-mint); border-color: rgba(166, 234, 213, 0.42); background: rgba(166, 234, 213, 0.09); }
+.aa-badge--paid { color: var(--aa-violet); border-color: rgba(129, 140, 248, 0.45); background: rgba(129, 140, 248, 0.10); }
+.aa-badge--stale { color: var(--aa-amber); border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.10); }
+.aa-badge--locked { color: var(--aa-text-secondary); border-color: var(--aa-border-default); }
+
+.aa-card {
+  background: var(--aa-surface-elevated);
+  border: 1px solid var(--aa-border-default);
+  border-radius: var(--aa-radius-md);
+  padding: 10px;
+}
+.aa-card:hover { border-color: var(--aa-border-strong); }
+
+.aa-kv-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--aa-border-subtle);
+  font-family: var(--aa-font-mono);
+  font-size: 11px;
+}
+.aa-kv-row:last-child { border-bottom: none; }
+.aa-kv-row__k { color: var(--aa-text-secondary); text-transform: uppercase; font-size: 10px; letter-spacing: 0.06em; }
+.aa-kv-row__v { color: var(--aa-text-primary); text-align: right; }
+
+.aa-split-bar {
+  display: flex;
+  height: 7px;
+  width: 100%;
+  background: var(--aa-surface-inset);
+  border: 1px solid var(--aa-border-default);
+  border-radius: 1px;
+  overflow: hidden;
+}
+.aa-split-bar__pub { width: 80%; background: var(--aa-emerald); }
+.aa-split-bar__fee { width: 20%; background: var(--aa-cyan); }
+
+/* Square-edged 90s Workstation Skin Overrides for Existing Bones */
+body:has(.arena-desk) #left-panel-stack > :is(#data-panel, #utilities-panel, #scene-panel, #global-context-panel, #pp-toggles),
+body:has(.arena-desk) #left-panel-stack > #data-panel .data-panel-inner,
+body:has(.arena-desk) #left-panel-stack > #utilities-panel .utilities-panel-inner,
+body:has(.arena-desk) #left-panel-stack > #scene-panel .scene-panel-inner,
+body:has(.arena-desk) #left-panel-stack > #global-context-panel .global-context-panel-inner,
+body:has(.arena-desk) #left-panel-stack > #pp-toggles,
+body:has(.arena-desk) .arena-browser,
+body:has(.arena-desk) .arena-settings-drawer,
+body:has(.arena-desk) .arena-right-menu,
+body:has(.arena-desk) dialog[data-panel-surface] {
+  border-radius: var(--aa-radius-md) !important;
+  border-color: var(--aa-border-default) !important;
+  box-shadow: var(--aa-shadow-window) !important;
+}
+
+body:has(.arena-desk) #left-panel-stack > :is(#data-panel, #utilities-panel, #scene-panel) :is(.panel-header),
+body:has(.arena-desk) #left-panel-stack > #pp-toggles > .pp-header-row,
+body:has(.arena-desk) .arena-windowbar {
+  background: var(--aa-surface-header) !important;
+  border-bottom: 1px solid var(--aa-border-default) !important;
+  box-shadow: var(--aa-bevel-raised) !important;
+  border-radius: 0 !important;
+}
+
+body:has(.arena-desk) #left-panel-stack :is(button, select, input:not([type='checkbox']), textarea, [role='button']) {
+  border-radius: var(--aa-radius-sm) !important;
+}

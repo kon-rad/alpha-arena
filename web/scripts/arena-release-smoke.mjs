@@ -11,11 +11,13 @@ Server.prototype.listen = function () {
 };
 process.env.ARENA_ORIGIN = 'https://alphaarena.store';
 await import(process.argv[2]);
+const hasDb = Boolean(process.env.DATABASE_URL);
 for (const [url, expected] of [
-  ['/api/v1/health/ready', 200],
-  ['/api/v1/agents', 200],
-  ['/api/v1/datasets', 200],
-  ['/api/v1/me/calls', 401],
+  ['/api/v1/health/live', 200],
+  ['/api/v1/health/ready', hasDb ? 200 : 503],
+  ['/api/v1/agents', hasDb ? 200 : 503],
+  ['/api/v1/datasets', hasDb ? 200 : 503],
+  ['/api/v1/me/calls', hasDb ? 401 : 503],
   ['/api/weather/unknown', 400],
   ['/api/setup', 404],
 ]) {

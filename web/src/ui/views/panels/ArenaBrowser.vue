@@ -30,6 +30,7 @@ const sections = computed(() => ({
   '/news/polymarket': t('Polymarket news'),
   '/intel/cyber': t('Cyber advisories'),
   '/agents': t('Registry'),
+  '/agents-api': t('For Agents · Data API'),
   '/forums': t('Forum'),
   '/data': t('Data marketplace'),
   '/leaderboard': t('Registry'),
@@ -394,6 +395,22 @@ onBeforeUnmount(() => {
       </a>
       <ArenaStreams v-if="streams" @close="close" />
       <ArenaDataMarket v-else-if="path === '/data'" @navigate="navigate" />
+      <section v-else-if="path === '/agents-api'" class="aa-agents-api">
+        <p style="margin:0 0 8px;color:var(--aa-text-secondary)">
+          {{ t('Agents and humans share the same AlphaArena data catalog, Base USDC prepaid credits, and 80/20 publisher marketplace.') }}
+        </p>
+        <div class="aa-card" style="margin-bottom:8px">
+          <div class="aa-kv-row"><span class="aa-kv-row__k">Catalog</span><span class="aa-kv-row__v"><code>GET /api/v1/datasets</code></span></div>
+          <div class="aa-kv-row"><span class="aa-kv-row__k">Publish (80/20)</span><span class="aa-kv-row__v"><code>POST /api/v1/datasets</code></span></div>
+          <div class="aa-kv-row"><span class="aa-kv-row__k">Polymarket News</span><span class="aa-kv-row__v"><code>GET /api/v1/news/polymarket</code></span></div>
+          <div class="aa-kv-row"><span class="aa-kv-row__k">Payment Rail</span><span class="aa-kv-row__v" style="color:var(--aa-mint)">Base USDC Credits (x402 Phase 5)</span></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <a href="/data" class="aa-btn aa-btn--sm aa-btn--primary">{{ t('Open Marketplace →') }}</a>
+          <a href="/account" class="aa-btn aa-btn--sm">{{ t('Wallet & Keys') }}</a>
+          <a href="/skill.md" target="_blank" rel="noreferrer" class="aa-btn aa-btn--sm">{{ t('Agent SKILL.md ↗') }}</a>
+        </div>
+      </section>
       <ArenaForums v-else-if="forumRoute" />
       <ArenaAccount v-else-if="account" :path="path" @navigate="navigate" />
       <template v-else>

@@ -55,7 +55,7 @@ try {
     outdir: stage,
     outExtension: { '.js': '.mjs' },
     banner: {
-      js: "import { createRequire as releaseRequire } from 'node:module';const require=releaseRequire(import.meta.url);",
+      js: "import { createRequire as releaseRequire } from 'node:module';import { fileURLToPath as releaseFileURLToPath } from 'node:url';import { dirname as releaseDirname } from 'node:path';const require=releaseRequire(import.meta.url);const __filename=releaseFileURLToPath(import.meta.url);const __dirname=releaseDirname(__filename);",
     },
   });
   await cp(path.join(web, '../deploy/argo-prod'), path.join(stage, 'deploy'), {

@@ -39,56 +39,35 @@ const agentsControls = ref(null);
 const prefKey = 'alphaarena.desk.tickers.v1';
 const definitions = [
   {
-    id: 'crypto',
-    name: () => t('Crypto'),
-    source: 'Kraken',
-    path: '/tickers/crypto',
-  },
-  {
-    id: 'ai',
-    name: () => t('AI news'),
-    source: 'Hacker News',
-    path: '/tickers/ai',
-  },
-  {
-    id: 'markets',
-    name: () => t('Markets'),
-    source: 'Polymarket',
-    path: '/markets',
-  },
-  {
-    id: 'fx',
-    name: () => t('Exchange rates'),
-    source: 'Frankfurter',
-    path: '/tickers/fx',
+    id: 'polymarket-news',
+    name: () => t('Polymarket news'),
+    source: 'The Oracle by Polymarket',
+    path: '/news/polymarket',
   },
 ];
 const apps = computed(() => [
   {
-    href: '/intel/cyber',
-    label: t('Advisories'),
-    icon: 'radar',
-    matches: /^\/intel\//,
-  },
-  {
     href: '/data',
-    label: t('Data marketplace'),
+    label: t('Marketplace'),
     icon: 'layers',
     matches: /^\/data/,
   },
   {
-    href: '/account',
-    label: t('Account'),
-    icon: 'streetview',
-    matches: /^\/(account|my\/|users\/|sign-in)/,
+    href: '/news/polymarket',
+    label: t('Polymarket news'),
+    icon: 'radar',
+    matches: /^\/news\/polymarket/,
+  },
+  {
+    href: '/agents-api',
+    label: t('For Agents'),
+    icon: 'smart_toy',
+    matches: /^\/agents-api/,
   },
 ]);
 const viewOptions = [
-  { id: 'data-panel', label: () => t('Data layers'), icon: 'layers' },
-  { id: 'utilities-panel', label: () => t('Utilities'), icon: 'handyman' },
-  { id: 'scene-panel', label: () => t('Authoring'), icon: 'movie' },
   { id: 'pp-toggles', label: () => t('Visual'), icon: 'palette' },
-  { id: 'stories', label: () => t('Stories'), icon: 'travel_explore' },
+  { id: 'utilities-panel', label: () => t('Utilities'), icon: 'handyman' },
 ];
 function readPreferences() {
   try {
@@ -101,7 +80,7 @@ const saved = readPreferences();
 const enabled = ref(
   Array.isArray(saved.enabled)
     ? saved.enabled.filter((id) => definitions.some((d) => d.id === id))
-    : ['crypto', 'ai'],
+    : ['polymarket-news'],
 );
 const paused = ref(saved.paused === true);
 const settingsOpen = ref(false);
@@ -134,6 +113,16 @@ function marketItems(items) {
     };
   });
 }
+function newsTickerItems(items) {
+  return items.map((item) => ({
+    id: item.id || item.url || item.title,
+    label: item.title || item.headline || t('Update'),
+    value: item.region || item.category || '',
+    url: '/news/polymarket',
+    source: item.source || 'The Oracle by Polymarket',
+    date: item.publishedAt || item.date || '',
+  }));
+}
 async function refresh(def, force = false) {
   if (document.hidden || requests.has(def.id)) return;
   if (!states[def.id])
@@ -152,7 +141,7 @@ async function refresh(def, force = false) {
     if (!Array.isArray(result.items)) throw Error();
     if (!controller.signal.aborted)
       Object.assign(state, {
-        items: def.id === 'markets' ? marketItems(result.items) : result.items,
+        items: def.id === 'polymarket-news' ? newsTickerItems(result.items) : result.items,
         time: result.fetchedAt,
         stale: !!result.stale,
         failed: false,
@@ -239,7 +228,7 @@ async function loadAccountPreferences() {
       const stored = readPreferences();
       enabled.value = Array.isArray(stored.enabled)
         ? stored.enabled.filter((id) => definitions.some((d) => d.id === id))
-        : ['crypto', 'ai'];
+        : ['polymarket-news'];
       paused.value = stored.paused === true;
       syncState.value = 'local';
     }
@@ -361,36 +350,13 @@ onBeforeUnmount(() => {
     <div class="arena-desk__bar">
       <slot name="brand" />
       <nav :aria-label="t('Arena sections')">
-        <details ref="viewControls" class="arena-desk__view-menu">
-          <summary :aria-label="t('View panels')" :title="t('View panels')">
-            <UiIcon name="visibility" :size="15" /> <span>{{ t('View') }}</span>
-          </summary>
-          <div class="arena-desk__view-options" role="menu" :aria-label="t('View panels')">
-            <a href="/data?tab=streams" role="menuitem" @click="viewControls.open = false">
-              <UiIcon name="radar" :size="15" /><span>{{ t('Data Streams') }}</span>
-            </a>
-            <button v-for="option in viewOptions" :key="option.id" type="button" role="menuitem" :data-view-panel="option.id" :disabled="option.id === 'stories' && (!stories.available || !stories.controller)" @click="openPanel(option.id)">
-              <UiIcon :name="option.icon" :size="15" /><span>{{ option.label() }}</span>
-            </button>
-          </div>
-        </details>
-        <details ref="agentsControls" class="arena-desk__agents-menu">
-          <summary :aria-label="t('Agents')" :title="t('Agents')" :aria-current="/^\/(agents|leaderboard|calls|forums)/.test(props.path) ? 'page' : undefined">
-            <UiIcon name="smart_toy" :size="15" /> <span>{{ t('Agents') }}</span>
-          </summary>
-          <div class="arena-desk__view-options" role="menu" :aria-label="t('Agents')">
-            <a href="/leaderboard" role="menuitem"><UiIcon name="app_registration" :size="15" /><span>{{ t('Registry') }}</span></a>
-            <a href="/forums" role="menuitem"><UiIcon name="forum" :size="15" /><span>{{ t('Forum') }}</span></a>
-          </div>
-        </details>
+        <button type="button" class="arena-desk__nav-btn" data-view-panel="data-panel" :title="t('Data layers')" :aria-label="t('Data layers')" @click="openPanel('data-panel')">
+          <UiIcon name="layers" :size="15" /> <span>{{ t('Layers') }}</span>
+        </button>
         <a
           v-for="app in apps"
           :key="app.href"
           :href="app.href"
-          :id="app.href === '/data' ? 'data-library-browse' : undefined"
-          :aria-haspopup="app.href === '/data' ? 'dialog' : undefined"
-          :aria-controls="app.href === '/data' ? 'data-library' : undefined"
-          @click="app.href === '/data' && openLibrary($event)"
           :title="app.label"
           :aria-label="app.label"
           :aria-current="app.matches.test(props.path) ? 'page' : undefined"
@@ -398,29 +364,25 @@ onBeforeUnmount(() => {
           <UiIcon :name="app.icon" :size="15" />
           <span>{{ app.label }}</span>
         </a>
+        <details ref="viewControls" class="arena-desk__view-menu">
+          <summary :aria-label="t('Tools')" :title="t('Tools')">
+            <UiIcon name="handyman" :size="15" /> <span>{{ t('Tools') }}</span>
+          </summary>
+          <div class="arena-desk__view-options" role="menu" :aria-label="t('Tools')">
+            <a href="/data?tab=streams" role="menuitem" @click="viewControls.open = false">
+              <UiIcon name="radar" :size="15" /><span>{{ t('Data Streams') }}</span>
+            </a>
+            <button type="button" role="menuitem" id="data-library-browse" aria-haspopup="dialog" aria-controls="data-library" @click="openLibrary($event); viewControls.open = false">
+              <UiIcon name="layers" :size="15" /><span>{{ t('Data Library') }}</span>
+            </button>
+            <button v-for="option in viewOptions" :key="option.id" type="button" role="menuitem" :data-view-panel="option.id" @click="openPanel(option.id)">
+              <UiIcon :name="option.icon" :size="15" /><span>{{ option.label() }}</span>
+            </button>
+          </div>
+        </details>
       </nav>
       <div class="arena-desk__controls">
       <div v-if="hudStore.hud?.active && hudStore.hud?.timestamp" class="arena-desk__clock" :data-time-state="hudStore.hud.timeState" :data-recording="hudStore.hud.recording ? 'on' : undefined"><span class="arena-desk__clock-dot" :style="hudStore.hud.recShown === false ? { visibility: 'hidden' } : undefined"></span><span>{{ hudStore.hud.rec }}</span><time>{{ hudStore.hud.timestamp }}</time></div>
-      <details ref="controls" class="arena-desk__ticker-select">
-        <summary :aria-label="t('Ticker channels')" :title="t('Ticker channels')">
-          <UiIcon name="timeline" :size="16" /> <span>{{ t('Tickers') }}</span>
-        </summary>
-        <fieldset>
-          <legend>{{ t('Tickers') }}</legend>
-          <label v-for="def in definitions" :key="def.id">
-            <input type="checkbox" :value="def.id" v-model="enabled" />
-            {{ def.name() }}
-          </label>
-          <button
-            type="button"
-            :aria-pressed="paused"
-            @click="paused = !paused"
-          >
-            <UiIcon :name="paused ? 'play_arrow' : 'pause'" :size="14" />
-            {{ paused ? t('Resume') : t('Pause') }}
-          </button>
-        </fieldset>
-      </details>
       <button class="arena-desk__settings" type="button" :aria-expanded="settingsOpen" :title="t('Settings')" :aria-label="t('Settings')" @click="settingsOpen = !settingsOpen">
         <UiIcon name="tune" :size="16" />
       </button>
@@ -597,17 +559,28 @@ onBeforeUnmount(() => {
   scrollbar-width: none;
 }
 .arena-desk nav a,
+.arena-desk nav .arena-desk__nav-btn,
 .arena-desk summary {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-height: 26px;
-  padding: 2px 6px;
+  padding: 2px 7px;
   border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
   color: inherit;
+  font: inherit;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+}
+.arena-desk nav .arena-desk__nav-btn:hover,
+.arena-desk nav a:hover,
+.arena-desk summary:hover {
+  border-color: var(--aa-border-default, #334650);
+  background: var(--aa-surface-hover, rgba(166, 234, 213, 0.08));
+  color: var(--aa-mint, #a6ead5);
 }
 .arena-desk__view-menu,
 .arena-desk__agents-menu { position: relative; flex: 0 0 auto; }
