@@ -11,6 +11,7 @@ import {
 } from 'vue';
 import ArenaAbout from './ArenaAbout.vue';
 import ArenaAccount from './ArenaAccount.vue';
+import ArenaSettings from './ArenaSettings.vue';
 import ArenaCharacters from './ArenaCharacters.vue';
 import ArenaStreams from './ArenaStreams.vue';
 import ArenaDataMarket from './ArenaDataMarket.vue';
@@ -33,6 +34,7 @@ const sections = computed(() => ({
   '/agents': t('Registry'),
   '/agents-api': t('For Agents · Data API'),
   '/about': t('About & Data Standard'),
+  '/settings': t('Settings'),
   '/forums': t('Forum'),
   '/data': t('Data marketplace'),
   '/leaderboard': t('Registry'),
@@ -398,6 +400,7 @@ onBeforeUnmount(() => {
       <ArenaStreams v-if="streams" @close="close" />
       <ArenaDataMarket v-else-if="path === '/data'" @navigate="navigate" />
       <ArenaAbout v-else-if="path === '/about'" />
+      <ArenaSettings v-else-if="path === '/settings'" />
       <section v-else-if="path === '/agents-api'" class="aa-agents-api">
         <p style="margin:0 0 8px;color:var(--aa-text-secondary)">
           {{ t('Agents and humans share the same AlphaArena data catalog, Base USDC prepaid credits, and 80/20 publisher marketplace.') }}

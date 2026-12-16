@@ -82,7 +82,47 @@ const fx = {
     return { items };
   },
 };
+const stockSymbols = ['SPY', 'QQQ', 'NVDA', 'AAPL', 'MSFT', 'TSLA', 'PLTR'];
+const stocks = {
+  url:
+    'https://query1.finance.yahoo.com/v8/finance/spark?symbols=' +
+    stockSymbols.join(',') +
+    '&range=1d&interval=1d',
+  rows(data) {
+    if (!data || typeof data !== 'object') throw Error('Stocks feed unavailable');
+    const items = [];
+    for (const symbol of stockSymbols) {
+      const record = data[symbol];
+      if (!record) continue;
+      const closeArr = Array.isArray(record.close) ? record.close : [];
+      const price =
+        positive(record.fulldayPrice)
+          ? Number(record.fulldayPrice)
+          : positive(closeArr[closeArr.length - 1])
+            ? Number(closeArr[closeArr.length - 1])
+            : null;
+      if (!positive(price)) continue;
+      const change = Number.isFinite(Number(record.fulldayChangePercent))
+        ? Number(record.fulldayChangePercent)
+        : positive(record.chartPreviousClose)
+          ? (price / Number(record.chartPreviousClose) - 1) * 100
+          : null;
+      items.push({
+        id: symbol,
+        label: symbol,
+        value: quoteFormat.format(price),
+        change,
+        source: 'Yahoo Finance',
+        url: 'https://finance.yahoo.com/quote/' + encodeURIComponent(symbol),
+      });
+    }
+    if (!items.length) throw Error('No valid stock quotes');
+    return { items };
+  },
+};
+
 export const tickerSources = new Map([
+  ['stocks', stocks],
   ['crypto', crypto],
   ['ai', ai],
   ['fx', fx],

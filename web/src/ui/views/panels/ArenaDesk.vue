@@ -20,6 +20,11 @@ import { useProviderSettingsStore } from '../../stores/providerSettings.js';
 import { useStoriesStore } from '../../stores/stories.js';
 import { usePanelChromeStore } from '../../stores/panelChrome.js';
 import { useDataLibraryStore } from '../../stores/dataLibrary.js';
+import {
+  TICKER_CHANNELS,
+  readPrefsCookie,
+  writePrefsCookie,
+} from '../../arenaPrefsCookie.js';
 
 const providerSettings = useProviderSettingsStore();
 const stories = useStoriesStore();
@@ -37,14 +42,12 @@ const controls = ref(null);
 const viewControls = ref(null);
 const agentsControls = ref(null);
 const prefKey = 'alphaarena.desk.tickers.v1';
-const definitions = [
-  {
-    id: 'polymarket-news',
-    name: () => t('Polymarket news'),
-    source: 'The Oracle by Polymarket',
-    path: '/news/polymarket',
-  },
-];
+const definitions = TICKER_CHANNELS.map((c) => ({
+  id: c.id,
+  name: () => t(c.label),
+  source: c.source,
+  path: c.path,
+}));
 const apps = computed(() => [
   {
     href: '/data',
@@ -72,22 +75,16 @@ const apps = computed(() => [
   },
 ]);
 const viewOptions = [
+  { id: 'stories', label: () => t('Story Mode'), icon: 'travel_explore' },
+  { id: 'scene-panel', label: () => t('Story Creator'), icon: 'movie' },
   { id: 'pp-toggles', label: () => t('Visual'), icon: 'palette' },
   { id: 'utilities-panel', label: () => t('Utilities'), icon: 'handyman' },
 ];
 function readPreferences() {
-  try {
-    return JSON.parse(localStorage.getItem(prefKey)) || {};
-  } catch {
-    return {};
-  }
+  return readPrefsCookie();
 }
 const saved = readPreferences();
-const enabled = ref(
-  Array.isArray(saved.enabled)
-    ? saved.enabled.filter((id) => definitions.some((d) => d.id === id))
-    : ['polymarket-news'],
-);
+const enabled = ref([...saved.enabled]);
 const paused = ref(saved.paused === true);
 const settingsOpen = ref(false);
 const account = ref({ authenticated: false, address: '', avatarUrl: null });
@@ -232,9 +229,7 @@ async function loadAccountPreferences() {
       syncState.value = 'saved';
     } else {
       const stored = readPreferences();
-      enabled.value = Array.isArray(stored.enabled)
-        ? stored.enabled.filter((id) => definitions.some((d) => d.id === id))
-        : ['polymarket-news'];
+      enabled.value = [...stored.enabled];
       paused.value = stored.paused === true;
       syncState.value = 'local';
     }
@@ -244,13 +239,9 @@ async function loadAccountPreferences() {
   }
 }
 async function persistPreferences() {
+  writePrefsCookie({ enabled: enabled.value, paused: paused.value });
   if (!account.value.authenticated) {
-    try {
-      localStorage.setItem(prefKey, JSON.stringify({ enabled: enabled.value, paused: paused.value }));
-      syncState.value = 'local';
-    } catch {
-      syncState.value = 'error';
-    }
+    syncState.value = 'local';
     return;
   }
   syncState.value = 'saving';
@@ -327,10 +318,21 @@ watch(
   },
   { deep: true },
 );
+function onPrefsUpdated(event) {
+  const detail = event?.detail;
+  if (!detail) return;
+  if (JSON.stringify(detail.enabled) !== JSON.stringify(enabled.value)) {
+    enabled.value = [...detail.enabled];
+  }
+  if (detail.paused !== paused.value) {
+    paused.value = !!detail.paused;
+  }
+}
 onMounted(() => {
   startWalletDiscovery();
   void loadAccountPreferences();
   window.addEventListener('arena:account-updated', accountUpdated);
+  window.addEventListener('arena:prefs-updated', onPrefsUpdated);
   document.documentElement.style.setProperty(
     '--arena-desk-content-height',
     34 + visible.value.length * 18 + 'px',
@@ -348,6 +350,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', stopHidden);
   document.removeEventListener('pointerdown', dismiss);
   window.removeEventListener('arena:account-updated', accountUpdated);
+  window.removeEventListener('arena:prefs-updated', onPrefsUpdated);
   bindWallet(null);
 });
 </script>
@@ -370,6 +373,19 @@ onBeforeUnmount(() => {
           <UiIcon :name="app.icon" :size="15" />
           <span>{{ app.label }}</span>
         </a>
+        <details ref="agentsControls" class="arena-desk__agents-menu">
+          <summary :aria-label="t('Stories')" :title="t('Story Mode & Story Creator')">
+            <UiIcon name="movie" :size="15" /> <span>{{ t('Stories') }}</span>
+          </summary>
+          <div class="arena-desk__view-options" role="menu" :aria-label="t('Stories')">
+            <button type="button" role="menuitem" data-view-panel="stories" :disabled="!stories.available || !stories.controller" @click="openPanel('stories'); agentsControls.open = false">
+              <UiIcon name="travel_explore" :size="15" /><span>{{ t('Story Mode') }}</span>
+            </button>
+            <button type="button" role="menuitem" data-view-panel="scene-panel" @click="openPanel('scene-panel'); agentsControls.open = false">
+              <UiIcon name="movie" :size="15" /><span>{{ t('Story Creator') }}</span>
+            </button>
+          </div>
+        </details>
         <details ref="viewControls" class="arena-desk__view-menu">
           <summary :aria-label="t('Tools')" :title="t('Tools')">
             <UiIcon name="handyman" :size="15" /> <span>{{ t('Tools') }}</span>
@@ -381,7 +397,7 @@ onBeforeUnmount(() => {
             <button type="button" role="menuitem" id="data-library-browse" aria-haspopup="dialog" aria-controls="data-library" @click="openLibrary($event); viewControls.open = false">
               <UiIcon name="layers" :size="15" /><span>{{ t('Data Library') }}</span>
             </button>
-            <button v-for="option in viewOptions" :key="option.id" type="button" role="menuitem" :data-view-panel="option.id" @click="openPanel(option.id)">
+            <button v-for="option in viewOptions" :key="option.id" type="button" role="menuitem" :data-view-panel="option.id" :disabled="option.id === 'stories' && (!stories.available || !stories.controller)" @click="openPanel(option.id)">
               <UiIcon :name="option.icon" :size="15" /><span>{{ option.label() }}</span>
             </button>
           </div>
@@ -389,9 +405,9 @@ onBeforeUnmount(() => {
       </nav>
       <div class="arena-desk__controls">
       <div v-if="hudStore.hud?.active && hudStore.hud?.timestamp" class="arena-desk__clock" :data-time-state="hudStore.hud.timeState" :data-recording="hudStore.hud.recording ? 'on' : undefined"><span class="arena-desk__clock-dot" :style="hudStore.hud.recShown === false ? { visibility: 'hidden' } : undefined"></span><span>{{ hudStore.hud.rec }}</span><time>{{ hudStore.hud.timestamp }}</time></div>
-      <button class="arena-desk__settings" type="button" :aria-expanded="settingsOpen" :title="t('Settings')" :aria-label="t('Settings')" @click="settingsOpen = !settingsOpen">
+      <a class="arena-desk__settings" href="/settings" :aria-current="props.path === '/settings' ? 'page' : undefined" :title="t('Settings')" :aria-label="t('Settings')">
         <UiIcon name="tune" :size="16" />
-      </button>
+      </a>
       <a
         class="arena-desk__account"
         :class="{ 'is-signed-in': account.authenticated }"
