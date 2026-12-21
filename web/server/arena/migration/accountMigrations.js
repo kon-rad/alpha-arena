@@ -1,10 +1,16 @@
 import { createHash } from 'node:crypto';
 import { ACCOUNT_SCHEMA_SQL } from './accountSchema.js';
+import { MARKETPLACE_CREDITS_SCHEMA_SQL } from './marketplaceCreditsSchema.js';
 
 // Separate advisory lock from feed projections and authentication transactions.
 const LOCK_ID = 1907761453;
 const migrations = Object.freeze([
   Object.freeze({ version: 1, name: 'account', sql: ACCOUNT_SCHEMA_SQL }),
+  Object.freeze({
+    version: 2,
+    name: 'marketplace_credits',
+    sql: MARKETPLACE_CREDITS_SCHEMA_SQL,
+  }),
 ]);
 const checksum = (sql) => createHash('sha256').update(sql).digest('hex');
 const quote = (value) => '"' + value.replaceAll('"', '""') + '"';

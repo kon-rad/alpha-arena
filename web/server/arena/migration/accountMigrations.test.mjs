@@ -2,12 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ACCOUNT_SCHEMA_SQL } from './accountSchema.js';
+import { MARKETPLACE_CREDITS_SCHEMA_SQL } from './marketplaceCreditsSchema.js';
 import { migrateAccounts } from './accountMigrations.js';
 
 test('release-bundled account schema matches the reviewed SQL migration', () => {
   assert.equal(
     ACCOUNT_SCHEMA_SQL,
     readFileSync(new URL('./001_account.sql', import.meta.url), 'utf8'),
+  );
+  assert.equal(
+    MARKETPLACE_CREDITS_SCHEMA_SQL,
+    readFileSync(
+      new URL('./002_marketplace_credits.sql', import.meta.url),
+      'utf8',
+    ),
   );
 });
 
@@ -56,7 +64,7 @@ test('a missing destination schema fails before any schema modification', async 
 test('migration ledger rejects unknown and changed migrations before DDL', async () => {
   for (const bad of [
     { version: 1, name: 'account', checksum: 'incorrect' },
-    { version: 2, name: 'future', checksum: 'unknown' },
+    { version: 3, name: 'future', checksum: 'unknown' },
   ]) {
     const statements = [];
     const tx = async (strings) =>
@@ -90,7 +98,7 @@ test('a recorded matching migration is not applied twice', async () => {
     return [];
   };
   const sql = { begin: (fn) => fn(tx) };
-  assert.deepEqual(await migrateAccounts(sql), [1]);
+  assert.deepEqual(await migrateAccounts(sql), [1, 2]);
   assert.deepEqual(await migrateAccounts(sql), []);
   assert.equal(schemaCalls, 1);
 });

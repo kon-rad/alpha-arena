@@ -128,9 +128,11 @@ export function accounts({
   readWallet = leaderboardWalletReader(),
   billing = null,
   personalSourceStore = null,
+  marketplaceCreditsStore = null,
 } = {}) {
   let activeBilling = billing ?? createCallBilling();
   let activePersonalSources = personalSourceStore;
+  let activeMarketplaceCredits = marketplaceCreditsStore;
   let conversations = callHistory(runtime, activeBilling);
   const newsOffer = createNewsOffer();
   let stores;
@@ -297,6 +299,12 @@ export function accounts({
         send(200, registryConfig());
         return true;
       }
+      if (path === 'data-products' && get) {
+        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
+        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
+        send(200, activeMarketplaceCredits.listProducts());
+        return true;
+      }
       const site =
         origin ||
         (req.socket.encrypted ? 'https://' : 'http://') + req.headers.host;
@@ -350,6 +358,36 @@ export function accounts({
         if (await personalSourceRoutes({ user, req, res, path, send, store: activePersonalSources }))
           return true;
         reject(404, 'Not found');
+      }
+      if (path === 'me/credits' && get) {
+        if (!user) reject(401, 'Wallet sign in required');
+        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
+        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
+        send(200, activeMarketplaceCredits.getAccountSummary(user.id));
+        return true;
+      }
+      if (path === 'me/credits/topups/quotes' && method === 'POST') {
+        if (!user) reject(401, 'Wallet sign in required');
+        const body = await payload(req);
+        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
+        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
+        send(201, activeMarketplaceCredits.createTopupQuote(user.id, body));
+        return true;
+      }
+      if (path === 'me/data-purchases' && method === 'POST') {
+        if (!user) reject(401, 'Wallet sign in required');
+        const body = await payload(req);
+        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
+        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
+        send(201, activeMarketplaceCredits.purchasePack(user.id, body));
+        return true;
+      }
+      if (path === 'me/data-authorize' && get) {
+        const resource = new URL(req.url, 'http://localhost').searchParams.get('resource') || '';
+        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
+        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
+        send(200, activeMarketplaceCredits.authorizeResource(user?.id || null, resource));
+        return true;
       }
       if (await reviewCall({ user, req, path, payload, send, registryStore: stores.registry })) return true;
       if (
@@ -629,6 +667,10 @@ export function accounts({
     if (activePersonalSources && !personalSourceStore) {
       activePersonalSources.close?.();
       activePersonalSources = null;
+    }
+    if (activeMarketplaceCredits && !marketplaceCreditsStore) {
+      activeMarketplaceCredits.close?.();
+      activeMarketplaceCredits = null;
     }
     stores = null;
   };
