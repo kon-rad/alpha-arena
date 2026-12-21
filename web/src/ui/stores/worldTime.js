@@ -20,6 +20,8 @@ const WORLD_TIME_SPEEDS = Object.freeze({
   hour: 3_600,
   day: 86_400,
   week: 604_800,
+  month: 2_592_000,
+  year: 31_536_000,
 });
 
 /**

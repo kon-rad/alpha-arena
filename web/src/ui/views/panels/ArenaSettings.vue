@@ -10,6 +10,7 @@ import {
 import { useProviderSettingsStore } from '../../stores/providerSettings.js';
 import { usePanelChromeStore } from '../../stores/panelChrome.js';
 import { useStoriesStore } from '../../stores/stories.js';
+import PersonalSourcesPanel from './PersonalSourcesPanel.vue';
 
 const providerSettings = useProviderSettingsStore();
 const panelChrome = usePanelChromeStore();
@@ -121,8 +122,10 @@ onBeforeUnmount(() => window.removeEventListener('arena:prefs-updated', onExtern
       </div>
     </section>
 
+    <PersonalSourcesPanel />
+
     <section class="aa-card aa-settings__sec">
-      <div class="aa-settings__eyebrow">03 // {{ t('GLOBE TOOLS & DATA ATTRIBUTION') }}</div>
+      <div class="aa-settings__eyebrow">04 // {{ t('GLOBE TOOLS & DATA ATTRIBUTION') }}</div>
       <div class="aa-settings__actions">
         <button type="button" class="aa-btn aa-btn--sm" @click="openPanel('pp-toggles')">{{ t('Visual Presets') }}</button>
         <button type="button" class="aa-btn aa-btn--sm" @click="openPanel('utilities-panel')">{{ t('Utilities') }}</button>

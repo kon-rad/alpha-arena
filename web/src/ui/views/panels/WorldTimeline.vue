@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, shallowRef, watch } from 'vue';
 import { storeToRefs } from 'pinia';
 import { formatDate, t } from '../../../i18n/index.js';
 import { useWorldTimeStore } from '../../stores/worldTime.js';
+import { usePersonalSourcesStore } from '../../stores/personalSources.js';
 import UiButton from '../../kit/UiButton.vue';
 import UiIcon from '../../kit/UiIcon.vue';
 import { vRootClass } from '../../rail/rootClass.js';
@@ -19,14 +20,24 @@ import UiSelect from '../../kit/UiSelect.js';
 // or one a host follows) is on with time to show; with only live feeds such
 // as flights on, the bar stays hidden.
 const store = useWorldTimeStore();
+const personal = usePersonalSourcesStore();
 const { time, speed } = storeToRefs(store);
-const speeds = computed(() => [
-  { value: 'real', label: t('Real-time') },
-  { value: 'minute', label: t('1 min/s') },
-  { value: 'hour', label: t('1 h/s') },
-  { value: 'day', label: t('1 d/s') },
-  { value: 'week', label: t('1 wk/s') },
-]);
+const speeds = computed(() => {
+  const base = [
+    { value: 'real', label: t('Real-time') },
+    { value: 'minute', label: t('1 min/s') },
+    { value: 'hour', label: t('1 h/s') },
+    { value: 'day', label: t('1 d/s') },
+    { value: 'week', label: t('1 wk/s') },
+  ];
+  if (personal.hasActiveLayers) {
+    base.push(
+      { value: 'month', label: t('1 mo/s') },
+      { value: 'year', label: t('1 yr/s') },
+    );
+  }
+  return base;
+});
 
 const DATE_TIME = Object.freeze({
   dateStyle: 'medium',
@@ -431,5 +442,12 @@ const onKey = (event) => {
         @blur="focused = false"
     /></div
     ><UiButton class="world-timeline-live" :label="time.live ? t('Live') : t('Back to live')" :pressed="time.live" pressed-class="is-live" :disabled="time.live" @click="store.goLive()">{{ t('Live') }}</UiButton
+    ><template v-if="personal.hasActiveLayers"
+      ><UiButton class="world-timeline-tm-btn" :label="t('Previous item')" @click="personal.skipItem(-1)">|&lt;</UiButton
+      ><UiButton class="world-timeline-tm-btn" :label="t('Next item')" @click="personal.skipItem(1)">&gt;|</UiButton
+      ><UiButton class="world-timeline-tm-btn" :pressed="personal.eventStepActive" pressed-class="is-live" :label="t('Event step playback')" @click="personal.toggleEventStep()">{{ t('Step') }}</UiButton
+      ><UiButton v-if="personal.followPausedByUser" class="world-timeline-tm-btn" :label="t('Resume camera follow')" @click="personal.resumeFollow()">{{ t('Follow') }}</UiButton
+      ><UiButton v-else class="world-timeline-tm-btn" :pressed="personal.autoCenter" pressed-class="is-live" :label="t('Auto-center globe on items')" @click="personal.autoCenter = !personal.autoCenter">{{ t('Center') }}</UiButton
+    ></template
   ></div>
 </template>

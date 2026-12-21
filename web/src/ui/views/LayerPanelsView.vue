@@ -21,6 +21,8 @@ import LayerSectionIndex from './panels/LayerSectionIndex.vue';
 import LayerFinder from './panels/LayerFinder.vue';
 import SmartLayersSwitch from './panels/SmartLayersSwitch.vue';
 import DataLibraryDialog from './panels/DataLibraryDialog.vue';
+import PersonalLayersSection from './panels/PersonalLayersSection.vue';
+import PersonalMediaLightbox from './panels/PersonalMediaLightbox.vue';
 import { useDataLibraryStore } from '../stores/dataLibrary.js';
 
 const { view: libraryView } = storeToRefs(useDataLibraryStore());
@@ -95,6 +97,7 @@ onBeforeUnmount(() => stopOpenClass?.());
     <template #actions><LayerFinder part="buttons" /></template>
     <SmartLayersSwitch />
     <LayerFinder part="bar" />
+    <PersonalLayersSection />
     <div id="data-toggles" ref="toggleList" class="data-toggle-list ui-scroll"></div>
     <LayerSectionIndex />
   </RailPanel>
@@ -159,5 +162,6 @@ onBeforeUnmount(() => stopOpenClass?.());
   <Teleport to="body">
     <DataLibraryDialog v-if="libraryView" :view="libraryView" />
     <SceneDialog v-if="dialog" :key="dialog.id" :view="dialog" />
+    <PersonalMediaLightbox />
   </Teleport>
 </template>

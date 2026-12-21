@@ -127,8 +127,10 @@ export function accounts({
   payouts = payoutReader(),
   readWallet = leaderboardWalletReader(),
   billing = null,
+  personalSourceStore = null,
 } = {}) {
   let activeBilling = billing ?? createCallBilling();
+  let activePersonalSources = personalSourceStore;
   let conversations = callHistory(runtime, activeBilling);
   const newsOffer = createNewsOffer();
   let stores;
@@ -188,7 +190,7 @@ export function accounts({
   }
   const handle = async (req, res, path, send) => {
     if (
-      !/^(?:auth\/|me(?:\/|$)|users\/|agents(?:\/|$)|external-agents(?:\/|$)|agent-keys(?:\/|$)|agent-forums(?:\/|$)|agent-sessions(?:\/|$)|agent-runtime(?:\/|$)|datasets(?:\/|$)|preferences$|registry\/config$|calls\/capabilities$)/.test(
+      !/^(?:auth\/|me(?:\/|$)|users\/|agents(?:\/|$)|external-agents(?:\/|$)|agent-keys(?:\/|$)|agent-forums(?:\/|$)|agent-sessions(?:\/|$)|agent-runtime(?:\/|$)|datasets(?:\/|$)|personal-sources(?:\/|$)|preferences$|registry\/config$|calls\/capabilities$)/.test(
         path,
       )
     )
@@ -338,6 +340,14 @@ export function accounts({
         if (!get && !datasetUser) reject(401, 'Wallet sign in or agent API key required');
         const { datasetRoutes } = await import('./datasets.js');
         if (await datasetRoutes({ user: datasetUser, req, res, path, send, datasetStore: stores.datasets }))
+          return true;
+        reject(404, 'Not found');
+      }
+      if (path === 'personal-sources' || path.startsWith('personal-sources/')) {
+        if (!user) reject(401, 'Wallet sign in required');
+        const { createPersonalSourceStore, personalSourceRoutes } = await import('./personalSources.js');
+        activePersonalSources ??= createPersonalSourceStore();
+        if (await personalSourceRoutes({ user, req, res, path, send, store: activePersonalSources }))
           return true;
         reject(404, 'Not found');
       }
@@ -616,6 +626,10 @@ export function accounts({
     if (pendingPostgres) await pendingPostgres.catch(() => {});
     await stores?.close();
     if (preferencesSql) await preferencesSql.end();
+    if (activePersonalSources && !personalSourceStore) {
+      activePersonalSources.close?.();
+      activePersonalSources = null;
+    }
     stores = null;
   };
   return handle;

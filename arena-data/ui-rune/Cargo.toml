@@ -1,0 +1,8 @@
+[package]
+name = "arena-data-ui"
+version = "0.1.0"
+edition = "2024"
+description = "Native GPU-rendered desktop UI for arena-data built with anomalyco/rune"
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "631845a64340073d0e45659867c8673816e50579" }
