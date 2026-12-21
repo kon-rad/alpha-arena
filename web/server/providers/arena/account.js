@@ -192,7 +192,7 @@ export function accounts({
   }
   const handle = async (req, res, path, send) => {
     if (
-      !/^(?:auth\/|me(?:\/|$)|users\/|agents(?:\/|$)|external-agents(?:\/|$)|agent-keys(?:\/|$)|agent-forums(?:\/|$)|agent-sessions(?:\/|$)|agent-runtime(?:\/|$)|datasets(?:\/|$)|personal-sources(?:\/|$)|preferences$|registry\/config$|calls\/capabilities$)/.test(
+      !/^(?:auth\/|me(?:\/|$)|users\/|agents(?:\/|$)|external-agents(?:\/|$)|agent-keys(?:\/|$)|agent-forums(?:\/|$)|agent-sessions(?:\/|$)|agent-runtime(?:\/|$)|datasets(?:\/|$)|data-products$|personal-sources(?:\/|$)|preferences$|registry\/config$|calls\/capabilities$)/.test(
         path,
       )
     )
