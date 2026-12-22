@@ -313,10 +313,11 @@ export const STREAM_REGISTRY_SEED = Object.freeze([
   {
     stream_id: 'ais-vessels',
     tier: 'telemetry',
-    provider: 'AISStream.io',
-    attribution: 'AISStream.io',
-    license_class: 'unknown',
-    commercial_ok: false,
+    provider: 'Pelyr OPEN-AIS (Open-Licence Feeds)',
+    attribution:
+      'Fintraffic / digitraffic.fi (CC BY 4.0), Kystverket & BarentsWatch (NLOD 2.0), Public AIS via Pelyr',
+    license_class: 'cc_by',
+    commercial_ok: true,
     ai_training_ok: true,
     persistence_mode: 'telemetry',
     retention_days: 0,

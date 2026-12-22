@@ -58,9 +58,24 @@ export function createTelemetrySink(store, {
 
   let lastOpenSkyArchiveMs = 0;
 
+  /**
+   * Pelyr OPEN-AIS licence IDs that explicitly permit caching/archiving under
+   * open-data licences:
+   * - "100": Fintraffic / digitraffic.fi (CC BY 4.0)
+   * - "102": Kystverket (NLOD 2.0)
+   * - "104": BarentsWatch / Kystverket (NLOD 2.0)
+   * - "10116": Public AIS (open)
+   * IDs "0" (NOASSERTION) and "1" (LicenseRef-Pelyr-2.0, non-commercial/no-redistribution
+   * on Free plan) are never archived to PostgreSQL.
+   */
+  const ARCHIVABLE_PELYR_LICENSES = new Set(['100', '102', '104', '10116']);
+
   /** Tap one live AIS vessel row from `ais-store.js`. Synchronous & non-blocking. */
   function tapAisVessel(row) {
     if (!row?.mmsi) return;
+    if (row.license !== undefined && !ARCHIVABLE_PELYR_LICENSES.has(String(row.license))) {
+      return;
+    }
     const observedAt =
       row.last_position_UTC ||
       (Number.isFinite(row.last_position_epoch)

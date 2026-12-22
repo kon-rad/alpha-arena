@@ -58,6 +58,17 @@ try {
       js: "import { createRequire as releaseRequire } from 'node:module';import { fileURLToPath as releaseFileURLToPath } from 'node:url';import { dirname as releaseDirname } from 'node:path';const require=releaseRequire(import.meta.url);const __filename=releaseFileURLToPath(import.meta.url);const __dirname=releaseDirname(__filename);",
     },
   });
+  await build({
+    entryPoints: {
+      'decode-worker': path.join(web, 'server/providers/wind/decode-worker.js'),
+    },
+    bundle: true,
+    platform: 'node',
+    format: 'esm',
+    target: 'node24',
+    outdir: stage,
+    outExtension: { '.js': '.js' },
+  });
   await cp(path.join(web, '../deploy/argo-prod'), path.join(stage, 'deploy'), {
     recursive: true,
   });
