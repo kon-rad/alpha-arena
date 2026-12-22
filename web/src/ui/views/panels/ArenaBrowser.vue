@@ -18,6 +18,7 @@ import ArenaDataMarket from './ArenaDataMarket.vue';
 import ArenaDesk from './ArenaDesk.vue';
 import ArenaCallWindow from './ArenaCallWindow.vue';
 import ArenaForums from './ArenaForums.vue';
+import ArenaWorldQuest from './ArenaWorldQuest.vue';
 import UiIcon from '../../kit/UiIcon.vue';
 
 defineProps({
@@ -34,6 +35,7 @@ const sections = computed(() => ({
   '/agents': t('Registry'),
   '/agents-api': t('For Agents · Data API'),
   '/about': t('About & Data Standard'),
+  '/play': t('World Quest'),
   '/settings': t('Settings'),
   '/forums': t('Forum'),
   '/data': t('Data marketplace'),
@@ -63,6 +65,7 @@ const account = computed(() =>
 );
 const callRoute = computed(() => path.value.startsWith('/calls/'));
 const forumRoute = computed(() => path.value === '/forums');
+const playRoute = computed(() => path.value === '/play');
 const characterRoute = computed(
   () =>
     !account.value &&
@@ -72,6 +75,7 @@ const characterRoute = computed(
 const left = computed(
   () =>
     streams.value ||
+    playRoute.value ||
     characterRoute.value ||
     forumRoute.value ||
     path.value.startsWith('/my/agents') ||
@@ -171,11 +175,23 @@ function callSignIn() {
   callId.value = '';
   navigate('/sign-in?return=' + encodeURIComponent('/calls/' + id), true);
 }
+const WORLD_QUEST_KEYS = new Set([
+  'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'KeyC', 'KeyR', 'KeyF',
+  'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space',
+  'ShiftLeft', 'ShiftRight',
+]);
 function protectGlobeShortcuts(event) {
   if (dialog.value?.open && dialog.value.contains(event.target)) {
     if (event.key === 'Escape' && event.type === 'keydown') {
       event.preventDefault();
       close();
+    }
+    if (
+      playRoute.value &&
+      WORLD_QUEST_KEYS.has(event.code) &&
+      !['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target?.tagName)
+    ) {
+      return;
     }
     event.stopImmediatePropagation();
   }
@@ -365,7 +381,7 @@ onBeforeUnmount(() => {
   <dialog
     ref="dialog"
     class="arena-browser"
-    :class="{ 'is-left': left }"
+    :class="{ 'is-left': left, 'is-play': playRoute }"
     aria-labelledby="arena-heading"
     @cancel.prevent="close"
     @keydown.stop
@@ -374,7 +390,7 @@ onBeforeUnmount(() => {
     <ArenaWindowControls />
     <header class="arena-windowbar">
       <UiIcon
-        :name="streams ? 'radar' : forumRoute ? 'forum' : left ? 'videocam' : path === '/data' ? 'layers' : 'public'"
+        :name="playRoute ? 'travel_explore' : streams ? 'radar' : forumRoute ? 'forum' : left ? 'videocam' : path === '/data' ? 'layers' : 'public'"
         :size="14"
       />
       <h2 id="arena-heading" ref="heading" tabindex="-1">{{ title }}</h2>
@@ -398,6 +414,11 @@ onBeforeUnmount(() => {
         {{ t('Registry') }}
       </a>
       <ArenaStreams v-if="streams" @close="close" />
+      <ArenaWorldQuest
+        v-else-if="playRoute"
+        :get-context="getContext"
+        :apply-globe-actions="applyGlobeActions"
+      />
       <ArenaDataMarket v-else-if="path === '/data'" @navigate="navigate" />
       <ArenaAbout v-else-if="path === '/about'" />
       <ArenaSettings v-else-if="path === '/settings'" />
@@ -739,6 +760,9 @@ onBeforeUnmount(() => {
   inset-inline: auto;
   left: 8px;
   width: min(520px, calc(100vw - 20px));
+}
+.arena-browser.is-play {
+  width: min(390px, calc(100vw - 16px));
 }
 .arena-windowbar {
   position: sticky;

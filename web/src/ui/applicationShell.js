@@ -98,6 +98,7 @@ import { installPlacePick } from './placePick.js';
 import { installRailEdgeScroll } from './railEdgeScroll.js';
 import { useCockpitStore } from './stores/cockpit.js';
 import {analystContext,moveGlobe} from '../arena/globe.js';
+import { createWorldQuestExplorer } from '../arena/worldQuestExplorer.js';
 import { useGlobeActionsStore } from './stores/globeActions.js';
 import { useRecordingStore } from './stores/recording.js';
 import { onPlacePacksLoadingChange } from '../data/placeBelow.js';
@@ -1905,6 +1906,13 @@ export class StyleManager extends ShellFacade {
         this.shareLinkManager.holdWrites(false, 'arena');
       }
     };
+    let worldQuestTelemetryCb = null;
+    this._worldQuestExplorer?.destroy();
+    this._worldQuestExplorer = createWorldQuestExplorer(this.viewer, {
+      onTelemetry: (telemetry) => {
+        worldQuestTelemetryCb?.(telemetry);
+      },
+    });
     this._shareToken = store.connect({ share: () => this._share(), coverArena,
       analystContext:()=>analystContext(this.viewer,this._dataManager?.getAll?.() || [],useEntityCardStore(applicationPinia()).card),
       analystGesture:g=>moveGlobe(this.viewer,g),
@@ -1912,7 +1920,32 @@ export class StyleManager extends ShellFacade {
         const result = this._applyAgentGlobeActions(actions);
         if (covering && actions?.flyTo) agentMovedGlobe = true;
         return result;
-      } });
+      },
+      worldQuestStart: (opts = {}) => {
+        worldQuestTelemetryCb = typeof opts?.onTelemetry === 'function' ? opts.onTelemetry : null;
+        if (covering) agentMovedGlobe = true;
+        return this._worldQuestExplorer?.start(opts?.mode || 'fly');
+      },
+      worldQuestStop: () => {
+        worldQuestTelemetryCb = null;
+        this._worldQuestExplorer?.stop();
+      },
+      worldQuestSetMode: (mode) => {
+        if (covering) agentMovedGlobe = true;
+        return this._worldQuestExplorer?.setMode(mode);
+      },
+      worldQuestTeleport: (dest) => {
+        if (covering) agentMovedGlobe = true;
+        return this._worldQuestExplorer?.teleportTo(dest);
+      },
+      worldQuestControl: ({ name, pressed } = {}) => {
+        this._worldQuestExplorer?.setControl(name, pressed);
+      },
+      worldQuestResetDistance: () => {
+        this._worldQuestExplorer?.resetDistance();
+      },
+      worldQuestState: () => this._worldQuestExplorer?.getState() || null,
+    });
     if (globalThis.document?.querySelector('dialog.arena-browser[open]')) coverArena(true);
   }
 
@@ -2088,6 +2121,8 @@ export class StyleManager extends ShellFacade {
     const overlayActionsStore = useWorldOverlayActionsStore(applicationPinia());
     overlayActionsStore.connect(null);
     overlayActionsStore.publish(null);
+    this._worldQuestExplorer?.destroy();
+    this._worldQuestExplorer = null;
     this.celestialRing?.destroy();
     this._visualSettings.destroy();
   }

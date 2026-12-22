@@ -50,6 +50,12 @@ const definitions = TICKER_CHANNELS.map((c) => ({
 }));
 const apps = computed(() => [
   {
+    href: '/play',
+    label: t('Play'),
+    icon: 'travel_explore',
+    matches: /^\/play/,
+  },
+  {
     href: '/data',
     label: t('Marketplace'),
     icon: 'layers',

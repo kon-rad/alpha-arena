@@ -4,6 +4,7 @@ import { tickerSources } from './arena/tickers.js';
 import { curatedSources } from './arena/curatedSources.js';
 import { createAnalystRuntime } from './arena/analystRuntime.js';
 import { accounts } from './arena/account.js';
+import { createWorldQuestHandler } from './arena/worldQuest.js';
 import { createVisitorTracker } from '../arena/visitors.js';
 import { readResponseJsonCapped } from './common/http.js';
 import {
@@ -158,6 +159,7 @@ export function createArenaHandler({ db, telemetrySink = null } = {}) {
   const account = accounts({
     runtime: createAnalystRuntime({ readSources: curatedSources(read) }),
   });
+  const worldQuest = createWorldQuestHandler();
   const visitors = createVisitorTracker();
   const score = scoreReader();
   const handler = async (req, res, next) => {
@@ -181,6 +183,7 @@ export function createArenaHandler({ db, telemetrySink = null } = {}) {
       res.end(JSON.stringify(data));
     };
     if (await account(req, res, url.pathname.slice(8), send)) return;
+    if (await worldQuest(req, res, url.pathname.slice(8), send)) return;
     if (req.method !== 'GET') {
       res.setHeader('Allow', 'GET');
       return send(405, { error: 'method_not_allowed' });
@@ -461,7 +464,8 @@ export function createArenaHandler({ db, telemetrySink = null } = {}) {
       return send(503, { error: 'source_unavailable' });
     }
   };
-  handler.close = () => Promise.allSettled([account.close(), visitors.close()]);
+  handler.close = () =>
+    Promise.allSettled([account.close(), worldQuest.close(), visitors.close()]);
   return handler;
 }
 
