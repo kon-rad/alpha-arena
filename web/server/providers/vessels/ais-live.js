@@ -1,12 +1,14 @@
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { createAisStreamAdapter } from './ais-stream-adapter.js';
+import { createPelyrStreamAdapter } from './pelyr-adapter.js';
 import { parseSilenceTimeoutEnv } from './ais-watchdog.js';
 import { clampInt } from '../common/query.js';
 import {
   AISSTREAM_CACHE_MAX,
   AISSTREAM_STALE_MS,
   ingestAisStreamEnvelope,
+  ingestPelyrPosition,
   readAisTrack,
   aisStreamRows,
   newestAisPositionAt,
@@ -60,6 +62,8 @@ const AISSTREAM_TICK_MS = 15_000;
  * restart across a dev-server reload (see ais-stream-adapter.js ownership rules).
  */
 let _aisAdapter = null;
+/** @type {ReturnType<typeof createPelyrStreamAdapter>|null} */
+let _pelyrAdapter = null;
 /** @type {{silenceWatch:boolean,reportMs:number,recycleMs:number,url:string}|null} */
 let _aisWatchdogPolicy = null;
 /** @type {number|null} */
@@ -76,11 +80,20 @@ let _aisWebSocketImpl;
  * the Vite server keeps one backend websocket open and exposes a same-origin
  * JSON snapshot to the Cesium layer.
  */
+function activeVesselProvider() {
+  if (process.env.PELYR_API_KEY) return 'pelyr';
+  if (process.env.AISSTREAM_API_KEY) return 'aisstream';
+  return 'none';
+}
+
 export function aisLiveProxy() {
   function install(middlewares) {
     middlewares.use('/api/vessels', async (req, res) => {
       try {
-        res.setHeader('X-Feed-Source', 'AISStream');
+        const provider = activeVesselProvider();
+        const sourceLabel =
+          provider === 'pelyr' ? 'Pelyr OPEN-AIS' : 'AISStream';
+        res.setHeader('X-Feed-Source', sourceLabel);
         ensureAisStreamConnection();
         const incoming = new URL(req.url || '', 'http://localhost');
 
@@ -108,7 +121,7 @@ export function aisLiveProxy() {
             JSON.stringify({
               mmsi,
               samples: readAisTrack(mmsi),
-              source: 'AISStream (accumulated since server start)',
+              source: `${sourceLabel} (accumulated since server start)`,
               retainedSec: Math.floor(AISSTREAM_STALE_MS / 1000),
             }),
           );
@@ -125,13 +138,13 @@ export function aisLiveProxy() {
 
         const feed = aisStreamStatusSnapshot();
 
-        res.statusCode = process.env.AISSTREAM_API_KEY ? 200 : 503;
+        res.statusCode = provider !== 'none' ? 200 : 503;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
         res.end(
           JSON.stringify({
             rows,
-            source: 'AISStream',
+            source: sourceLabel,
             status: feed.status,
             error: feed.error,
             refreshing: feed.status !== 'live',
@@ -144,6 +157,9 @@ export function aisLiveProxy() {
             nextAttemptAt: feed.nextAttemptAt,
             staleAfterMs: feed.staleAfterMs,
             watchdog: feed.watchdog,
+            ...(Array.isArray(feed.attributions) && feed.attributions.length
+              ? { attributions: feed.attributions }
+              : {}),
           }),
         );
       } catch (error) {
@@ -165,7 +181,7 @@ export function aisLiveProxy() {
     api: {
       // Counts only what the store already holds, without opening or resubscribing the stream.
       readLayerCount: () =>
-        process.env.AISSTREAM_API_KEY ? aisStreamVesselCount() : null,
+        activeVesselProvider() !== 'none' ? aisStreamVesselCount() : null,
     },
     configureServer(server) {
       install(server.middlewares);
@@ -306,11 +322,43 @@ function aisKeyFingerprint() {
   return createHash('sha256').update(String(key)).digest('hex').slice(0, 12);
 }
 
+function pelyrAdapter() {
+  if (_pelyrAdapter) return _pelyrAdapter;
+  _pelyrAdapter = createPelyrStreamAdapter({
+    createSocket: (url, opts) => {
+      const WebSocketCtor = aisWebSocketImpl();
+      if (!WebSocketCtor) throw new Error('ws transport unavailable');
+      return new WebSocketCtor(url, opts);
+    },
+    resolveKey: () => process.env.PELYR_API_KEY || '',
+    ingestPosition: (frame, worldwide) => ingestPelyrPosition(frame, worldwide),
+    warn: (message) => console.warn(message),
+  });
+  return _pelyrAdapter;
+}
+
+function pelyrKeyFingerprint() {
+  const key = process.env.PELYR_API_KEY;
+  if (!key) return null;
+  return createHash('sha256').update(String(key)).digest('hex').slice(0, 12);
+}
+
 /**
  * Drive the watchdog once. Called on every /api/vessels request and on the
  * background interval, so recovery does not depend on browser traffic.
  */
 function ensureAisStreamConnection() {
+  const provider = activeVesselProvider();
+  if (provider === 'pelyr') {
+    if (_aisAdapter) _aisAdapter.dispose();
+    pelyrAdapter().ensure({
+      hasKey: Boolean(process.env.PELYR_API_KEY),
+      hasTransport: Boolean(aisWebSocketImpl()),
+      keyFingerprint: pelyrKeyFingerprint(),
+    });
+    return;
+  }
+  if (_pelyrAdapter) _pelyrAdapter.dispose();
   const adapter = aisAdapter();
   if (_aisNeedsRearm) {
     // Post-dispose re-arm, now that the restarted server's .env is loaded. The
@@ -328,13 +376,28 @@ function ensureAisStreamConnection() {
 }
 /** Status metadata for /api/vessels, safe to call before the first connect. */
 function aisStreamStatusSnapshot() {
+  const provider = activeVesselProvider();
+  if (provider === 'pelyr') {
+    if (_pelyrAdapter) return _pelyrAdapter.snapshot();
+    return {
+      status: 'idle',
+      error: null,
+      lastMessageAt: null,
+      silentForMs: null,
+      reconnectAttempt: 0,
+      nextAttemptAt: null,
+      watchdog: 'armed',
+      staleAfterMs: AISSTREAM_SILENCE_REPORT_MS,
+      attributions: [],
+    };
+  }
   const snapshot = _aisAdapter ? _aisAdapter.snapshot() : null;
   if (snapshot) return snapshot;
   return {
     status: process.env.AISSTREAM_API_KEY ? 'idle' : 'missing-key',
     error: process.env.AISSTREAM_API_KEY
       ? null
-      : 'AISSTREAM_API_KEY is not set',
+      : 'PELYR_API_KEY is not set',
     lastMessageAt: null,
     silentForMs: null,
     reconnectAttempt: 0,
@@ -379,6 +442,7 @@ function disposeAisStream() {
     clearInterval(_aisStreamTickTimer);
     _aisStreamTickTimer = null;
   }
+  if (_pelyrAdapter) _pelyrAdapter.dispose();
   if (_aisAdapter) _aisAdapter.dispose();
   // Drop the cached policy and re-arm LAZILY. Re-deriving budgets here would
   // read process.env before the restarted server's loadEnv() has repopulated

@@ -259,6 +259,108 @@ export function ingestAisStreamEnvelope(envelope, worldwide = false) {
 }
 
 /**
+ * Store one Pelyr OPEN-AIS `position` stream frame into the shared vessel cache.
+ * Preserves cached static fields (name, type, destination, imo, length, beam)
+ * across position-only updates and feeds the same track ring buffer and observer.
+ *
+ * @param {Object} frame Parsed Pelyr frame (`{ type: 'position', license, data }`).
+ * @param {boolean} [worldwide=false]
+ * @returns {boolean} True when a valid Pelyr vessel record was ingested.
+ */
+export function ingestPelyrPosition(frame, worldwide = false) {
+  if (!frame || frame.type !== 'position' || !frame.data || typeof frame.data !== 'object') {
+    return false;
+  }
+  const d = frame.data;
+  const mmsi = normalizeMmsi(stringValue(d.mmsi));
+  if (!mmsi) return false;
+
+  const known = _aisStreamVessels.get(mmsi);
+  if (known && known._updatedAt < aisExpiryCutoffMs()) dropAisVessel(mmsi);
+
+  // Merge any static fields carried on this frame into the static cache.
+  const previous = _aisStreamStatic.get(mmsi) || {};
+  const live = _aisStreamVessels.get(mmsi);
+  const liveName = live?.name === `MMSI ${mmsi}` ? '' : live?.name;
+
+  const dimLen =
+    numberValue(d.length) ??
+    (Number.isFinite(numberValue(d.dim_a)) && Number.isFinite(numberValue(d.dim_b))
+      ? numberValue(d.dim_a) + numberValue(d.dim_b)
+      : null);
+  const dimBeam =
+    numberValue(d.beam) ??
+    (Number.isFinite(numberValue(d.dim_c)) && Number.isFinite(numberValue(d.dim_d))
+      ? numberValue(d.dim_c) + numberValue(d.dim_d)
+      : null);
+
+  const staticData = {
+    name: stringValue(d.shipname) || liveName || previous.name || '',
+    type: staticCode(d.shiptype) || staticCode(live?.type) || staticCode(previous.type) || '',
+    destination: stringValue(d.destination) || live?.destination || previous.destination || '',
+    imo: staticCode(d.imo) || staticCode(live?.imo) || staticCode(previous.imo) || '',
+    length: (dimLen && dimLen > 0 ? dimLen : null) ?? live?.length ?? previous.length ?? null,
+    beam: (dimBeam && dimBeam > 0 ? dimBeam : null) ?? live?.beam ?? previous.beam ?? null,
+  };
+  if (
+    staticData.name ||
+    staticData.type ||
+    staticData.destination ||
+    staticData.imo ||
+    staticData.length != null ||
+    staticData.beam != null
+  ) {
+    _aisStreamStatic.set(mmsi, staticData);
+    mergeAisStaticIntoLiveVessel(mmsi, staticData);
+  }
+
+  const lat = numberValue(d.lat);
+  const lon = numberValue(d.lon);
+  if (!isAvailableAisPosition(lat, lon)) return true;
+
+  const tsRaw = d.rx_ts || d.ingest_ts;
+  const tsUtc = normalizeAisTimestamp(tsRaw);
+  const tsEpoch = aisEpochSeconds(tsRaw);
+
+  _aisStreamVessels.delete(mmsi);
+  const row = {
+    lat,
+    lon,
+    name: staticData.name || `MMSI ${mmsi}`,
+    mmsi,
+    imo: staticData.imo,
+    type: staticData.type,
+    destination: staticData.destination,
+    length: staticData.length,
+    beam: staticData.beam,
+    speed: normalizedSpeedOverGround(d.sog),
+    course: normalizedCourseOverGround(d.cog),
+    heading: normalizedHeading(d.heading),
+    last_position_UTC: tsUtc,
+    last_position_epoch: tsEpoch,
+    ...(frame.license ? { license: String(frame.license) } : {}),
+    _updatedAt: Date.now(),
+    _worldwide: worldwide,
+  };
+  row._kind = nonVesselKind(row);
+  _aisStreamVessels.set(mmsi, row);
+  keepStationsCapped(mmsi, row);
+
+  appendAisTrackSample(mmsi, lat, lon, tsEpoch);
+  if (_aisVesselObserver) {
+    try {
+      _aisVesselObserver(row);
+    } catch {
+      /* fail-soft */
+    }
+  }
+
+  while (_aisStreamVessels.size > AISSTREAM_CACHE_MAX)
+    evictAisVessel(_aisStreamVessels.keys().next().value);
+  return true;
+}
+
+/**
  * ITU-R M.1371 reports "position not available" as latitude 91 and longitude
  * 181. Both are finite, so without a range check a transponder with no fix is
  * drawn near the pole and seeds its trail with that point.

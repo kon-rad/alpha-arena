@@ -170,7 +170,7 @@
 .aa-split-bar__pub { width: 80%; background: var(--aa-emerald); }
 .aa-split-bar__fee { width: 20%; background: var(--aa-cyan); }
 
-/* Square-edged 90s Workstation Skin Overrides for Existing Bones */
+/* Unified Floating Window Skin Overrides (matching .arena-browser / About & Data Standard) */
 body:has(.arena-desk) #left-panel-stack > :is(#data-panel, #utilities-panel, #scene-panel, #global-context-panel, #pp-toggles),
 body:has(.arena-desk) #left-panel-stack > #data-panel .data-panel-inner,
 body:has(.arena-desk) #left-panel-stack > #utilities-panel .utilities-panel-inner,
@@ -181,8 +181,8 @@ body:has(.arena-desk) .arena-browser,
 body:has(.arena-desk) .arena-settings-drawer,
 body:has(.arena-desk) .arena-right-menu,
 body:has(.arena-desk) dialog[data-panel-surface] {
-  border-radius: var(--aa-radius-md) !important;
-  border-color: var(--aa-border-default) !important;
+  border-radius: 16px !important;
+  border-color: rgba(157, 193, 201, 0.28) !important;
   box-shadow: var(--aa-shadow-window) !important;
 }
 
@@ -190,13 +190,17 @@ body:has(.arena-desk) #left-panel-stack > :is(#data-panel, #utilities-panel, #sc
 body:has(.arena-desk) #left-panel-stack > #pp-toggles > .pp-header-row,
 body:has(.arena-desk) .arena-windowbar {
   background: var(--aa-surface-header) !important;
-  border-bottom: 1px solid var(--aa-border-default) !important;
-  box-shadow: var(--aa-bevel-raised) !important;
+  border-bottom: 1px solid rgba(143, 182, 187, 0.24) !important;
+  box-shadow: none !important;
   border-radius: 0 !important;
 }
 
 body:has(.arena-desk) #left-panel-stack :is(button, select, input:not([type='checkbox']), textarea, [role='button']) {
   border-radius: var(--aa-radius-sm) !important;
+}
+
+body:has(.arena-desk) #left-panel-stack :is(.panel-header, .pp-header-row) :is(button, [role='button']) {
+  border-radius: 8px !important;
 }
 
 /* Redesigned Interactive Orbital Loading Screen (90s Workstation × Palantir) */

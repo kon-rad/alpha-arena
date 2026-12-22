@@ -56,24 +56,30 @@ body:has(.arena-desk) #left-panel-stack > #utilities-panel .utilities-panel-inne
 body:has(.arena-desk) #left-panel-stack > #scene-panel .scene-panel-inner,
 body:has(.arena-desk) #left-panel-stack > #pp-toggles {
   border: 1px solid rgba(157, 193, 201, .3) !important;
-  border-radius: 14px !important;
+  border-radius: 16px !important;
   overflow: hidden;
+}
+body:has(.arena-desk) #left-panel-stack > #data-panel .data-panel-inner,
+body:has(.arena-desk) #left-panel-stack > #utilities-panel .utilities-panel-inner,
+body:has(.arena-desk) #left-panel-stack > #scene-panel .scene-panel-inner {
+  padding-top: 0 !important;
 }
 body:has(.arena-desk) #left-panel-stack > :is(#data-panel, #utilities-panel, #scene-panel) :is(.panel-header),
 body:has(.arena-desk) #left-panel-stack > #pp-toggles > .pp-header-row {
   position: sticky;
   top: 0;
   z-index: 3;
-  min-height: 34px;
-  margin: -14px -16px 10px;
-  padding: 5px 10px;
+  flex: 0 0 auto;
+  min-height: 28px;
+  margin: 0 -16px 10px;
+  padding: 0 5px 0 8px;
   background: linear-gradient(180deg, rgba(38, 51, 59, .98), rgba(24, 36, 42, .97));
   border-bottom: 1px solid rgba(157, 193, 201, .22);
   color: #d5e0e3;
   font: 600 11px/1.25 var(--font-mono, monospace);
   letter-spacing: .04em;
 }
-body:has(.arena-desk) #left-panel-stack > #scene-panel .panel-header {
+body:has(.arena-desk) #left-panel-stack > :is(#data-panel, #scene-panel) .panel-header {
   margin-inline: -14px;
 }
 body:has(.arena-desk) #left-panel-stack > #pp-toggles > .pp-header-row {
@@ -445,13 +451,16 @@ body:has(.arena-desk) #left-panel-stack > :is(#data-panel, #utilities-panel, #sc
   height: 28px;
   box-sizing: border-box;
   padding: 0 5px 0 8px;
+  gap: 6px;
   background: rgba(38, 57, 64, .58);
   border-bottom: 1px solid rgba(143, 182, 187, .2);
 }
-body:has(.arena-desk) #left-panel-stack :is(#data-panel, #utilities-panel, #scene-panel) .panel-collapse-btn {
-  width: 25px;
-  height: 23px;
+body:has(.arena-desk) #left-panel-stack :is(#data-panel, #utilities-panel, #scene-panel) .panel-header :is(.panel-collapse-btn, .layer-finder__btn) {
+  width: 24px;
+  height: 22px;
   border-radius: 8px;
+  border: 1px solid #425962;
+  background: rgba(23, 35, 41, 0.78);
 }
 .arena-window-controls { display: none; }
 @media (min-width: 721px) {
