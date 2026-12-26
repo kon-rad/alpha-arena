@@ -1,6 +1,7 @@
 import postgres from 'postgres';
 import { createHash } from 'node:crypto';
-import { ACCOUNT_SCHEMA_SQL } from '../../arena/migration/accountSchema.js';
+import { migrations } from '../../arena/migration/accountMigrations.js';
+import { postgresMarketplaceCredits } from './marketplaceCredits.js';
 import { postgresAuth } from './postgresAuth.js';
 import { postgresProfiles } from './postgresProfiles.js';
 import { postgresDatasets } from './postgresDatasets.js';
@@ -33,11 +34,16 @@ export function postgresAccountStores({ url, schema, connect = postgres } = {}) 
   // Auth, calls and memory use unqualified identifiers. search_path must be
   // fixed at connection setup, not changed for a single pooled request.
   const sql = connect(url, { max: 8, connect_timeout: 5, onnotice() {}, connection: { search_path: schema } });
-  const digest = createHash('sha256').update(ACCOUNT_SCHEMA_SQL).digest('hex');
+  const expected = migrations.map(({ version, name, sql }) => ({
+    version, name, checksum: createHash('sha256').update(sql).digest('hex'),
+  }));
+  const credits = postgresMarketplaceCredits(sql);
+  let creditsReady = false;
   const veniceFunding = postgresVeniceFunding(sql, { schema });
   const morpheusFunding = postgresMorpheusFunding(sql, { schema });
   let closed = false;
   return {
+    get marketplaceCredits() { return creditsReady && !closed ? credits : null; },
     auth: postgresAuth(sql),
     profiles: postgresProfiles(sql),
     personas: postgresPersonas(sql, { schema }),
@@ -58,10 +64,17 @@ export function postgresAccountStores({ url, schema, connect = postgres } = {}) 
     async ready() {
       if (closed) throw Error('PostgreSQL account store is closed');
       const [where] = await sql`SELECT current_schema() AS schema`;
-      if (where?.schema !== schema) throw Error('PostgreSQL account schema unavailable');
+      if (where?.schema !== schema) {
+        creditsReady = false;
+        throw Error('PostgreSQL account schema unavailable');
+      }
       const rows = await sql`SELECT version, name, checksum FROM arena_schema_migrations ORDER BY version`;
-      if (rows.length !== 1 || rows[0].version !== 1 || rows[0].name !== 'account' || rows[0].checksum !== digest)
+      if (!rows.length || rows.some(({ version, name, checksum }, i) =>
+        version !== expected[i]?.version || name !== expected[i]?.name || checksum !== expected[i]?.checksum)) {
+        creditsReady = false;
         throw Error('PostgreSQL account schema is not compatible');
+      }
+      creditsReady = rows.some((row) => row.version === 2);
     },
     async close() {
       if (closed) return;

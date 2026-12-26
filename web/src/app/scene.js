@@ -25,6 +25,8 @@ import {
 import { keepPanelRendering } from './panelRendering.js';
 import { attachPersonalDataGlobe } from '../layers/personalDataGlobe.js';
 import { usePersonalSourcesStore } from '../ui/stores/personalSources.js';
+import { attachSplatsGlobe } from '../layers/splatsGlobe.js';
+import { useSplatsStore } from '../ui/stores/splats.js';
 import { useStatusStore } from '../ui/stores/status.js';
 import { applicationPinia } from '../ui/vueRuntime.js';
 import { createSceneHost } from '../render/rendererOf.js';
@@ -106,12 +108,6 @@ export async function createApplicationScene({
   // bound to the renderer.
   const scene = createSceneHost(renderer, { container });
   const viewer = scene.host;
-  try {
-    const detachPersonalGlobe = attachPersonalDataGlobe(viewer, usePersonalSourcesStore());
-    defer(detachPersonalGlobe);
-  } catch {
-    // Pinia may not be active in isolated headless unit tests
-  }
   // The governor keeps its holds on the renderer's frame port. The loop
   // draws every frame until the application's tools are up (they release
   // 'boot'), as it did before anything could hold it. A camera move holds
@@ -147,6 +143,8 @@ export async function createApplicationScene({
   // Deferred after the renderer, so it is released before the renderer goes.
   const input = inputFor(viewer);
   defer(() => input.destroy());
+  defer(attachSplatsGlobe(renderer, container, useSplatsStore(applicationPinia())));
+  defer(attachPersonalDataGlobe(viewer, usePersonalSourcesStore(applicationPinia())));
   // Ctrl+wheel and trackpad pinches zoom the globe, not the page.
   const { controls } = renderer.camera;
   if (!controls.zoomInputs.includes('ctrlWheel'))

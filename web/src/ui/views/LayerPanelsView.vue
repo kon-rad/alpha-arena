@@ -23,6 +23,9 @@ import SmartLayersSwitch from './panels/SmartLayersSwitch.vue';
 import DataLibraryDialog from './panels/DataLibraryDialog.vue';
 import PersonalLayersSection from './panels/PersonalLayersSection.vue';
 import PersonalMediaLightbox from './panels/PersonalMediaLightbox.vue';
+import SplatsLayerSection from './panels/SplatsLayerSection.vue';
+import SplatCreateModal from './panels/SplatCreateModal.vue';
+import SplatViewerModal from './panels/SplatViewerModal.vue';
 import { useDataLibraryStore } from '../stores/dataLibrary.js';
 
 const { view: libraryView } = storeToRefs(useDataLibraryStore());
@@ -97,6 +100,7 @@ onBeforeUnmount(() => stopOpenClass?.());
     <template #actions><LayerFinder part="buttons" /></template>
     <SmartLayersSwitch />
     <LayerFinder part="bar" />
+    <SplatsLayerSection />
     <PersonalLayersSection />
     <div id="data-toggles" ref="toggleList" class="data-toggle-list ui-scroll"></div>
     <LayerSectionIndex />
@@ -163,5 +167,7 @@ onBeforeUnmount(() => stopOpenClass?.());
     <DataLibraryDialog v-if="libraryView" :view="libraryView" />
     <SceneDialog v-if="dialog" :key="dialog.id" :view="dialog" />
     <PersonalMediaLightbox />
+    <SplatCreateModal />
+    <SplatViewerModal />
   </Teleport>
 </template>

@@ -132,7 +132,11 @@ export function accounts({
 } = {}) {
   let activeBilling = billing ?? createCallBilling();
   let activePersonalSources = personalSourceStore;
-  let activeMarketplaceCredits = marketplaceCreditsStore;
+  function credits() {
+    const store = marketplaceCreditsStore ?? stores?.marketplaceCredits;
+    if (!store) reject(503, 'Marketplace storage unavailable');
+    return store;
+  }
   let conversations = callHistory(runtime, activeBilling);
   const newsOffer = createNewsOffer();
   let stores;
@@ -300,9 +304,15 @@ export function accounts({
         return true;
       }
       if (path === 'data-products' && get) {
-        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
-        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
-        send(200, activeMarketplaceCredits.listProducts());
+        let catalog;
+        try {
+          if (!marketplaceCreditsStore) await connect();
+          catalog = await credits().listProducts();
+        } catch {
+          const { marketplaceCatalog } = await import('./marketplaceCredits.js');
+          catalog = marketplaceCatalog(process.env, false);
+        }
+        send(200, catalog);
         return true;
       }
       const site =
@@ -361,32 +371,24 @@ export function accounts({
       }
       if (path === 'me/credits' && get) {
         if (!user) reject(401, 'Wallet sign in required');
-        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
-        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
-        send(200, activeMarketplaceCredits.getAccountSummary(user.id));
+        send(200, await credits().getAccountSummary(user.id));
         return true;
       }
       if (path === 'me/credits/topups/quotes' && method === 'POST') {
         if (!user) reject(401, 'Wallet sign in required');
         const body = await payload(req);
-        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
-        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
-        send(201, activeMarketplaceCredits.createTopupQuote(user.id, body));
+        send(201, await credits().createTopupQuote(user.id, body));
         return true;
       }
       if (path === 'me/data-purchases' && method === 'POST') {
         if (!user) reject(401, 'Wallet sign in required');
         const body = await payload(req);
-        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
-        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
-        send(201, activeMarketplaceCredits.purchasePack(user.id, body));
+        send(201, await credits().purchasePack(user.id, body));
         return true;
       }
       if (path === 'me/data-authorize' && get) {
         const resource = new URL(req.url, 'http://localhost').searchParams.get('resource') || '';
-        const { createMarketplaceCreditsStore } = await import('./marketplaceCredits.js');
-        activeMarketplaceCredits ??= createMarketplaceCreditsStore();
-        send(200, activeMarketplaceCredits.authorizeResource(user?.id || null, resource));
+        send(200, await credits().authorizeResource(user?.id || null, resource));
         return true;
       }
       if (await reviewCall({ user, req, path, payload, send, registryStore: stores.registry })) return true;
@@ -660,6 +662,20 @@ export function accounts({
     await connect();
     return stores.agentDirectory.authenticatedAgent(req);
   };
+  handle.resolveUser = async (req) => {
+    const site = origin || (req.socket?.encrypted ? 'https://' : 'http://') + req.headers.host;
+    const host = new URL(site);
+    if (host.host !== req.headers.host ||
+        (!origin && !['127.0.0.1', 'localhost', '[::1]'].includes(host.hostname)) ||
+        (req.headers.origin && req.headers.origin !== site)) return null;
+    const cookie =
+      (req.headers.cookie || '').match(
+        /(?:^|;\s*)arena_session=([a-f0-9]{64})(?:;|$)/,
+      )?.[1] || '';
+    if (!cookie) return null;
+    await connect();
+    return stores.auth.userForSession(hash(cookie), site, Date.now());
+  };
   handle.close = async () => {
     if (pendingPostgres) await pendingPostgres.catch(() => {});
     await stores?.close();
@@ -667,10 +683,6 @@ export function accounts({
     if (activePersonalSources && !personalSourceStore) {
       activePersonalSources.close?.();
       activePersonalSources = null;
-    }
-    if (activeMarketplaceCredits && !marketplaceCreditsStore) {
-      activeMarketplaceCredits.close?.();
-      activeMarketplaceCredits = null;
     }
     stores = null;
   };

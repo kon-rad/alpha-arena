@@ -4,7 +4,7 @@ import { MARKETPLACE_CREDITS_SCHEMA_SQL } from './marketplaceCreditsSchema.js';
 
 // Separate advisory lock from feed projections and authentication transactions.
 const LOCK_ID = 1907761453;
-const migrations = Object.freeze([
+export const migrations = Object.freeze([
   Object.freeze({ version: 1, name: 'account', sql: ACCOUNT_SCHEMA_SQL }),
   Object.freeze({
     version: 2,
