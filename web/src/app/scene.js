@@ -25,6 +25,8 @@ import {
 import { keepPanelRendering } from './panelRendering.js';
 import { attachPersonalDataGlobe } from '../layers/personalDataGlobe.js';
 import { usePersonalSourcesStore } from '../ui/stores/personalSources.js';
+import { attachSplatsGlobe } from '../layers/splatsGlobe.js';
+import { useSplatsStore } from '../ui/stores/splats.js';
 import { useStatusStore } from '../ui/stores/status.js';
 import { applicationPinia } from '../ui/vueRuntime.js';
 import { createSceneHost } from '../render/rendererOf.js';
@@ -147,6 +149,7 @@ export async function createApplicationScene({
   // Deferred after the renderer, so it is released before the renderer goes.
   const input = inputFor(viewer);
   defer(() => input.destroy());
+  defer(attachSplatsGlobe(renderer, container, useSplatsStore(applicationPinia())));
   // Ctrl+wheel and trackpad pinches zoom the globe, not the page.
   const { controls } = renderer.camera;
   if (!controls.zoomInputs.includes('ctrlWheel'))

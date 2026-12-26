@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ACCOUNT_SCHEMA_SQL } from './accountSchema.js';
 import { MARKETPLACE_CREDITS_SCHEMA_SQL } from './marketplaceCreditsSchema.js';
-import { migrateAccounts } from './accountMigrations.js';
+import { migrateAccounts, migrations } from './accountMigrations.js';
 
 test('release-bundled account schema matches the reviewed SQL migration', () => {
   assert.equal(
@@ -122,11 +122,11 @@ test(
         migrateAccounts(sql, { schema }),
         migrateAccounts(sql, { schema }),
       ]);
-      assert.deepEqual(results.map((x) => x.length).sort(), [0, 1]);
+      assert.deepEqual(results.map((x) => x.length).sort(), [0, migrations.length]);
       const rows = await sql.unsafe(
         `SELECT count(*)::integer AS count FROM "${schema}".arena_schema_migrations`,
       );
-      assert.equal(rows[0].count, 1);
+      assert.equal(rows[0].count, migrations.length);
       assert.deepEqual(await migrateAccounts(sql, { schema }), []);
     } finally {
       if (created) await sql.unsafe(`DROP SCHEMA "${schema}" CASCADE`);

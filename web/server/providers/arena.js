@@ -5,6 +5,7 @@ import { curatedSources } from './arena/curatedSources.js';
 import { createAnalystRuntime } from './arena/analystRuntime.js';
 import { accounts } from './arena/account.js';
 import { createWorldQuestHandler } from './arena/worldQuest.js';
+import { createSplatsHandler } from './arena/splats.js';
 import { createVisitorTracker } from '../arena/visitors.js';
 import { readResponseJsonCapped } from './common/http.js';
 import {
@@ -160,6 +161,9 @@ export function createArenaHandler({ db, telemetrySink = null } = {}) {
     runtime: createAnalystRuntime({ readSources: curatedSources(read) }),
   });
   const worldQuest = createWorldQuestHandler();
+  const splats = createSplatsHandler({
+    resolveUser: (req) => account.resolveUser(req).catch(() => null),
+  });
   const visitors = createVisitorTracker();
   const score = scoreReader();
   const handler = async (req, res, next) => {
@@ -184,6 +188,7 @@ export function createArenaHandler({ db, telemetrySink = null } = {}) {
     };
     if (await account(req, res, url.pathname.slice(8), send)) return;
     if (await worldQuest(req, res, url.pathname.slice(8), send)) return;
+    if (await splats(req, res, url.pathname.slice(8), send)) return;
     if (req.method !== 'GET') {
       res.setHeader('Allow', 'GET');
       return send(405, { error: 'method_not_allowed' });
@@ -465,7 +470,12 @@ export function createArenaHandler({ db, telemetrySink = null } = {}) {
     }
   };
   handler.close = () =>
-    Promise.allSettled([account.close(), worldQuest.close(), visitors.close()]);
+    Promise.allSettled([
+      account.close(),
+      worldQuest.close(),
+      splats.close(),
+      visitors.close(),
+    ]);
   return handler;
 }
 

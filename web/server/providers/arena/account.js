@@ -660,6 +660,20 @@ export function accounts({
     await connect();
     return stores.agentDirectory.authenticatedAgent(req);
   };
+  handle.resolveUser = async (req) => {
+    const site = origin || (req.socket?.encrypted ? 'https://' : 'http://') + req.headers.host;
+    const host = new URL(site);
+    if (host.host !== req.headers.host ||
+        (!origin && !['127.0.0.1', 'localhost', '[::1]'].includes(host.hostname)) ||
+        (req.headers.origin && req.headers.origin !== site)) return null;
+    const cookie =
+      (req.headers.cookie || '').match(
+        /(?:^|;\s*)arena_session=([a-f0-9]{64})(?:;|$)/,
+      )?.[1] || '';
+    if (!cookie) return null;
+    await connect();
+    return stores.auth.userForSession(hash(cookie), site, Date.now());
+  };
   handle.close = async () => {
     if (pendingPostgres) await pendingPostgres.catch(() => {});
     await stores?.close();

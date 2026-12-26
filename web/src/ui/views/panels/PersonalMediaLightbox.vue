@@ -2,11 +2,39 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { t } from '../../../i18n/index.js';
 import { usePersonalSourcesStore } from '../../stores/personalSources.js';
+import { useSplatsStore } from '../../stores/splats.js';
 
 const store = usePersonalSourcesStore();
+const splatsStore = useSplatsStore();
 const box = computed(() => store.lightbox);
 
 const isVideo = computed(() => box.value?.item?.media?.type === 'video');
+const isSplat = computed(() => box.value?.item?.media?.type === 'splat');
+
+function openIn3DSplatViewer(fullscreen = false) {
+  const b = box.value;
+  if (!b?.fullUrl) return;
+  const coords = b.item?.geometry?.coordinates || [];
+  store.closeLightbox();
+  splatsStore.openSplat(
+    {
+      id: `agdl_${b.item.id}`,
+      title: b.item.title || b.item.placeName || 'Personal 3D Splat',
+      description: b.item.caption || '',
+      placeName: b.item.placeName || '',
+      lat: Number(coords[1] || 0),
+      lon: Number(coords[0] || 0),
+      altM: Number(coords[2] || 0),
+      format: b.item.media?.format || 'spz',
+      assetUrl: b.fullUrl,
+      splatCount: b.item.media?.splatCount ?? null,
+      cameraPose: b.item.media?.defaultCamera || { flipY: false },
+      isCurated: false,
+      canManage: false,
+    },
+    { fullscreen },
+  );
+}
 const formattedDate = computed(() => {
   const ts = box.value?.item?.timestampMs ?? Date.parse(box.value?.item?.timestamp || '');
   return Number.isFinite(ts) ? new Date(ts).toLocaleString() : '';
@@ -45,7 +73,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
       </header>
 
       <div class="aa-lightbox__media">
-        <video v-if="isVideo" :src="box.fullUrl" controls autoplay playsinline class="aa-lightbox__asset" />
+        <div v-if="isSplat && box.fullUrl" class="aa-lightbox__splat">
+          <p>{{ t('3D Gaussian Splat Asset') }} ({{ (box.item.media?.format || 'spz').toUpperCase() }})</p>
+          <div class="aa-lightbox__splat-btns">
+            <button type="button" class="aa-btn" @click="openIn3DSplatViewer(false)">
+              ◈ {{ t('Explore in 3D Viewer') }}
+            </button>
+            <button type="button" class="aa-btn" @click="openIn3DSplatViewer(true)">
+              ⤢ {{ t('Full Screen 3D') }}
+            </button>
+          </div>
+        </div>
+        <video v-else-if="isVideo" :src="box.fullUrl" controls autoplay playsinline class="aa-lightbox__asset" />
         <img v-else-if="box.fullUrl" :src="box.fullUrl" :alt="box.item.title || ''" class="aa-lightbox__asset" />
         <div v-else class="aa-lightbox__empty">{{ t('No media preview available') }}</div>
       </div>
@@ -117,6 +156,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 .aa-lightbox__empty {
   color: var(--aa-text-secondary, #92aab5);
   font-size: 12px;
+}
+.aa-lightbox__splat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 16px;
+  color: #dce6e6;
+  font: 600 12px/1.3 var(--aa-font-mono, monospace);
+}
+.aa-lightbox__splat-btns {
+  display: flex;
+  gap: 8px;
 }
 .aa-lightbox__foot {
   padding: 10px 14px;
