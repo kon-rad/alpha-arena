@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { worldClock } from '../../time/worldClock.js';
 import {
   clearSourceClientCache,
@@ -52,6 +52,10 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
     out.sort((a, b) => a.ts - b.ts);
     return out;
   });
+
+  function watchLayers(onChange) {
+    return watch([activeIds, itemsBySource, sources], onChange, { deep: true });
+  }
 
   function effectivePlayerConfig(sourceId) {
     const src = sources.value.find((s) => s.id === sourceId);
@@ -121,9 +125,14 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
       throw new Error(data.error || `HTTP ${res.status}`);
     }
     clearSourceClientCache(id);
+    sources.value = sources.value.filter((source) => source.id !== id);
     activeIds.value = activeIds.value.filter((x) => x !== id);
     delete manifests.value[id];
     delete itemsBySource.value[id];
+    delete statusBySource.value[id];
+    delete errorBySource.value[id];
+    if (lightbox.value?.sourceId === id) closeLightbox();
+    if (!activeIds.value.length) stopEventStep();
     await load();
   }
 
@@ -132,7 +141,9 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
     if (src?.transport === 'api') {
       // Browser-direct test for local/CORS API servers
       const manifest = await fetchManifest(src);
-      manifests.value = { ...manifests.value, [id]: manifest };
+      if (sources.value.some((s) => s.id === id)) {
+        manifests.value = { ...manifests.value, [id]: manifest };
+      }
       return { ok: true, manifest };
     }
     const res = await fetch(`/api/v1/personal-sources/${encodeURIComponent(id)}/test`, {
@@ -149,10 +160,12 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
   }
 
   async function loadSourceData(source) {
+    const connected = () => sources.value.some((s) => s.id === source.id);
     statusBySource.value = { ...statusBySource.value, [source.id]: 'loading' };
     errorBySource.value = { ...errorBySource.value, [source.id]: '' };
     try {
       const manifest = await fetchManifest(source);
+      if (!connected()) return;
       manifests.value = { ...manifests.value, [source.id]: manifest };
       let items = [];
       if (Array.isArray(manifest.chunks) && manifest.chunks.length > 0) {
@@ -160,6 +173,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
         for (let i = 0; i < manifest.chunks.length; i += 4) {
           const batch = manifest.chunks.slice(i, i + 4);
           const loaded = await Promise.all(batch.map((ch) => fetchChunk(source, ch)));
+          if (!connected()) return;
           for (const chunkData of loaded) {
             if (Array.isArray(chunkData?.items)) items.push(...chunkData.items);
           }
@@ -168,6 +182,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
         const page = await fetchItemsDirect(source, { limit: 2000 });
         items = Array.isArray(page?.items) ? page.items : [];
       }
+      if (!connected()) return;
       items.sort((a, b) => itemTimestampMs(a) - itemTimestampMs(b));
       itemsBySource.value = { ...itemsBySource.value, [source.id]: items };
       statusBySource.value = { ...statusBySource.value, [source.id]: 'ready' };
@@ -178,6 +193,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
         if (Number.isFinite(firstTs)) worldClock.seek(firstTs);
       }
     } catch (err) {
+      if (!connected()) return;
       statusBySource.value = { ...statusBySource.value, [source.id]: 'error' };
       errorBySource.value = {
         ...errorBySource.value,
@@ -264,6 +280,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
     const index = list.findIndex((x) => x.id === item.id);
     const rawUrl = item.media?.fullUrl || item.media?.thumbUrl || '';
     const fullUrl = src && rawUrl ? await resolveMediaUrl(src, rawUrl) : rawUrl;
+    if (!sources.value.some((s) => s.id === sourceId)) return;
     lightbox.value = { sourceId, item, fullUrl, index, total: list.length };
   }
 
@@ -299,6 +316,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
     lightbox,
     settingsOpenId,
     effectivePlayerConfig,
+    watchLayers,
     load,
     createSource,
     updateSource,

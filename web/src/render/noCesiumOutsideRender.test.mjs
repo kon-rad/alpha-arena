@@ -435,7 +435,7 @@ test('the allow-list only shrinks', (t) => {
     t.skip(`${LIST} is not on origin/main yet`);
     return;
   }
-  const before = new Set(JSON.parse(git('show', `${base}:${LIST}`)));
+  const before = new Set(JSON.parse(git('show', `${base}:./${LIST}`)));
   const added = allowList.filter((file) => !before.has(file));
   assert.deepEqual(
     added,
