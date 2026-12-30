@@ -7,6 +7,10 @@ import { migrateAccounts, migrations } from './accountMigrations.js';
 
 test('release-bundled account schema matches the reviewed SQL migration', () => {
   assert.equal(
+    migrations[2].sql,
+    readFileSync(new URL('./003_event_stories.sql', import.meta.url), 'utf8'),
+  );
+  assert.equal(
     ACCOUNT_SCHEMA_SQL,
     readFileSync(new URL('./001_account.sql', import.meta.url), 'utf8'),
   );
@@ -98,7 +102,7 @@ test('a recorded matching migration is not applied twice', async () => {
     return [];
   };
   const sql = { begin: (fn) => fn(tx) };
-  assert.deepEqual(await migrateAccounts(sql), [1, 2]);
+  assert.deepEqual(await migrateAccounts(sql), [1, 2, 3]);
   assert.deepEqual(await migrateAccounts(sql), []);
   assert.equal(schemaCalls, 1);
 });
@@ -122,7 +126,10 @@ test(
         migrateAccounts(sql, { schema }),
         migrateAccounts(sql, { schema }),
       ]);
-      assert.deepEqual(results.map((x) => x.length).sort(), [0, migrations.length]);
+      assert.deepEqual(results.map((x) => x.length).sort(), [
+        0,
+        migrations.length,
+      ]);
       const rows = await sql.unsafe(
         `SELECT count(*)::integer AS count FROM "${schema}".arena_schema_migrations`,
       );

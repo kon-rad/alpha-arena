@@ -196,7 +196,7 @@ export function accounts({
   }
   const handle = async (req, res, path, send) => {
     if (
-      !/^(?:auth\/|me(?:\/|$)|users\/|agents(?:\/|$)|external-agents(?:\/|$)|agent-keys(?:\/|$)|agent-forums(?:\/|$)|agent-sessions(?:\/|$)|agent-runtime(?:\/|$)|datasets(?:\/|$)|data-products$|personal-sources(?:\/|$)|preferences$|registry\/config$|calls\/capabilities$)/.test(
+      !/^(?:auth\/|me(?:\/|$)|users\/|agents(?:\/|$)|external-agents(?:\/|$)|agent-keys(?:\/|$)|agent-forums(?:\/|$)|agent-sessions(?:\/|$)|agent-runtime(?:\/|$)|datasets(?:\/|$)|data-products$|event-stories(?:\/|$)|personal-sources(?:\/|$)|preferences$|registry\/config$|calls\/capabilities$)/.test(
         path,
       )
     )
@@ -360,6 +360,11 @@ export function accounts({
         if (await datasetRoutes({ user: datasetUser, req, res, path, send, datasetStore: stores.datasets }))
           return true;
         reject(404, 'Not found');
+      }
+      if (path === 'event-stories' || path.startsWith('event-stories/')) {
+        const { eventRoute } = await import('./eventStories.js');
+        await eventRoute(stores.eventStories, user, path, method, () => payload(req, 262144), send);
+        return true;
       }
       if (path === 'personal-sources' || path.startsWith('personal-sources/')) {
         if (!user) reject(401, 'Wallet sign in required');

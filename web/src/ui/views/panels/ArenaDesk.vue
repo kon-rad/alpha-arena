@@ -12,6 +12,18 @@ import {
   getActiveWalletProvider,
   startWalletDiscovery,
 } from '../../../arena/walletProviders.js';
+import EventStories from './EventStories.vue';
+const eventId = ref(new URLSearchParams(window.location.search).get('eventStory') || '');
+const eventOpen = ref(Boolean(eventId.value));
+function closeEvents() {
+  eventOpen.value = false;
+  if (eventId.value) {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('eventStory');
+    window.history.replaceState(window.history.state, '', url.href);
+    eventId.value = '';
+  }
+}
 import UiIcon from '../../kit/UiIcon.vue';
 import { useHudStore } from '../../stores/hud.js';
 
@@ -361,6 +373,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
+  <EventStories v-if="eventOpen" :story-id="eventId" @close="closeEvents" />
   <div class="arena-desk" @keydown.esc="settingsOpen = false">
     <div class="arena-desk__bar">
       <slot name="brand" />
@@ -386,6 +399,9 @@ onBeforeUnmount(() => {
           <div class="arena-desk__view-options" role="menu" :aria-label="t('Stories')">
             <button type="button" role="menuitem" data-view-panel="stories" :disabled="!stories.available || !stories.controller" @click="openPanel('stories'); agentsControls.open = false">
               <UiIcon name="travel_explore" :size="15" /><span>{{ t('Story Mode') }}</span>
+            </button>
+            <button type="button" role="menuitem" @click="eventOpen = true; agentsControls.open = false">
+              <UiIcon name="radar" :size="15" /><span>Event Stories</span>
             </button>
             <button type="button" role="menuitem" data-view-panel="scene-panel" @click="openPanel('scene-panel'); agentsControls.open = false">
               <UiIcon name="movie" :size="15" /><span>{{ t('Story Creator') }}</span>

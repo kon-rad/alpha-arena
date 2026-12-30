@@ -1,3 +1,4 @@
+import { eventStories } from './eventStories.js';
 import postgres from 'postgres';
 import { createHash } from 'node:crypto';
 import { migrations } from '../../arena/migration/accountMigrations.js';
@@ -41,8 +42,11 @@ export function postgresAccountStores({ url, schema, connect = postgres } = {}) 
   let creditsReady = false;
   const veniceFunding = postgresVeniceFunding(sql, { schema });
   const morpheusFunding = postgresMorpheusFunding(sql, { schema });
+  const events = eventStories(sql);
+  let eventsReady = false;
   let closed = false;
   return {
+    get eventStories() { return eventsReady && !closed ? events : null; },
     get marketplaceCredits() { return creditsReady && !closed ? credits : null; },
     auth: postgresAuth(sql),
     profiles: postgresProfiles(sql),
@@ -74,11 +78,14 @@ export function postgresAccountStores({ url, schema, connect = postgres } = {}) 
         creditsReady = false;
         throw Error('PostgreSQL account schema is not compatible');
       }
+      eventsReady = rows.some(row => row.version === 3);
+      if (eventsReady) events.start();
       creditsReady = rows.some((row) => row.version === 2);
     },
     async close() {
       if (closed) return;
       closed = true;
+      events.stop();
       await sql.end();
     },
   };
