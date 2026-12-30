@@ -1,4 +1,7 @@
 <script setup>
+import { isItemVisibleAtTime } from '../../../arena/agdlClient.js';
+import { useWorldTimeStore } from '../../stores/worldTime.js';
+import { monthlyQuakes as quakes } from '../../../arena/monthlyQuakes.js';
 import { computed, onMounted } from 'vue';
 import { t } from '../../../i18n/index.js';
 import { usePersonalSourcesStore } from '../../stores/personalSources.js';
@@ -6,6 +9,15 @@ import { usePanelChromeStore } from '../../stores/panelChrome.js';
 
 const store = usePersonalSourcesStore();
 const panelChrome = usePanelChromeStore();
+
+const clock = useWorldTimeStore();
+const quakeCount = computed(() => {
+  const items = store.itemsBySource[quakes.id];
+  if (!items?.length) return '';
+  const now = clock.time.timeMs;
+  const visible = items.filter(item => isItemVisibleAtTime(item, now, quakes.playerConfig).visible);
+  return visible.length + ' / ' + items.length;
+});
 
 const hasSources = computed(() => store.sources.length > 0);
 
@@ -41,6 +53,23 @@ onMounted(() => {
 </script>
 
 <template>
+  <section class="aa-personal-layers">
+    <div class="aa-pl-row">
+      <label class="aa-pl-toggle">
+        <input type="checkbox" :checked="store.activeIds.includes(quakes.id)"
+          @change="store.toggleLayer(quakes.id)" />
+        <span class="aa-pl-dot" :style="{ background: quakes.playerConfig.accentColor }"></span>
+        <span class="aa-pl-name">{{ quakes.name }}</span>
+      </label>
+      <span class="aa-pl-count">{{ quakeCount }}</span>
+    </div>
+    <div v-if="store.activeIds.includes(quakes.id)" class="aa-pl-status" role="status">
+      <template v-if="store.errorBySource[quakes.id]">{{ store.errorBySource[quakes.id] }} · Toggle to retry</template>
+      <template v-else-if="store.statusBySource[quakes.id] === 'loading'">Loading USGS…</template>
+      <template v-else-if="!store.itemsBySource[quakes.id]?.length">No qualifying events</template>
+      <template v-else>7 days up to globe time · Select a dot for details</template>
+    </div>
+  </section>
   <section v-if="store.authenticated" class="aa-personal-layers">
     <div class="aa-personal-layers__head">
       <span class="aa-personal-layers__title">{{ t('PERSONAL DATA') }}</span>

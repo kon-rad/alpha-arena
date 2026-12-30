@@ -1,3 +1,4 @@
+import { monthlyQuakes, fetchMonthlyQuakes } from '../../arena/monthlyQuakes.js';
 import { defineStore } from 'pinia';
 import { computed, ref, watch } from 'vue';
 import { worldClock } from '../../time/worldClock.js';
@@ -38,8 +39,11 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
   const lightbox = ref(null); // { sourceId, item, fullUrl, index, list }
   const settingsOpenId = ref(null);
 
+  // Public playback shares the renderer, but never enters account settings.
+  const playable = computed(() => [monthlyQuakes, ...sources.value]);
+  let monthlyRequest;
   const activeSources = computed(() =>
-    sources.value.filter((s) => activeIds.value.includes(s.id)),
+    playable.value.filter((s) => activeIds.value.includes(s.id)),
   );
   const hasActiveLayers = computed(() => activeIds.value.length > 0);
 
@@ -58,7 +62,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
   }
 
   function effectivePlayerConfig(sourceId) {
-    const src = sources.value.find((s) => s.id === sourceId);
+    const src = playable.value.find((s) => s.id === sourceId);
     const man = manifests.value[sourceId] || src?.manifestCache;
     return mergePlayerConfig(man?.defaultPlayerConfig || {}, src?.playerConfig || {});
   }
@@ -71,7 +75,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
       if (res.status === 401) {
         authenticated.value = false;
         sources.value = [];
-        activeIds.value = [];
+        activeIds.value = activeIds.value.filter(id => id === monthlyQuakes.id);
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -79,7 +83,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
       authenticated.value = true;
       sources.value = Array.isArray(data.items) ? data.items : [];
       // Remove any active IDs that no longer exist
-      const valid = new Set(sources.value.map((s) => s.id));
+      const valid = new Set(playable.value.map((s) => s.id));
       activeIds.value = activeIds.value.filter((id) => valid.has(id));
     } catch (err) {
       error.value = err?.message || 'Failed to load personal sources';
@@ -202,16 +206,44 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
     }
   }
 
+  async function loadMonthly() {
+    const { id } = monthlyQuakes;
+    const request = new AbortController();
+    monthlyRequest = request;
+    statusBySource.value[id] = 'loading';
+    errorBySource.value[id] = '';
+    try {
+      const items = await fetchMonthlyQuakes(AbortSignal.any([request.signal, AbortSignal.timeout(20000)]));
+      if (request.signal.aborted) return;
+      itemsBySource.value[id] = items;
+      statusBySource.value[id] = 'ready';
+    } catch (err) {
+      if (request.signal.aborted) return;
+      statusBySource.value[id] = 'error';
+      errorBySource.value[id] = err.message || 'USGS unavailable';
+    } finally {
+      if (monthlyRequest === request) monthlyRequest = null;
+    }
+  }
+
   async function toggleLayer(id, forceState) {
     const isOn = activeIds.value.includes(id);
     const next = typeof forceState === 'boolean' ? forceState : !isOn;
     if (next && !isOn) {
       activeIds.value = [...activeIds.value, id];
+      if (id === monthlyQuakes.id) return loadMonthly();
       const src = sources.value.find((s) => s.id === id);
       if (src && !itemsBySource.value[id]) {
         await loadSourceData(src);
       }
     } else if (!next && isOn) {
+      if (id === monthlyQuakes.id) {
+        monthlyRequest?.abort();
+        delete itemsBySource.value[id];
+        delete statusBySource.value[id];
+        delete errorBySource.value[id];
+        if (lightbox.value?.sourceId === id) closeLightbox();
+      }
       activeIds.value = activeIds.value.filter((x) => x !== id);
       if (!activeIds.value.length) stopEventStep();
     }
@@ -275,12 +307,14 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
   }
 
   async function openLightbox(sourceId, item) {
-    const src = sources.value.find((s) => s.id === sourceId);
+    const src = playable.value.find((s) => s.id === sourceId);
     const list = itemsBySource.value[sourceId] || [];
     const index = list.findIndex((x) => x.id === item.id);
     const rawUrl = item.media?.fullUrl || item.media?.thumbUrl || '';
     const fullUrl = src && rawUrl ? await resolveMediaUrl(src, rawUrl) : rawUrl;
-    if (!sources.value.some((s) => s.id === sourceId)) return;
+    if (!src || (sourceId === monthlyQuakes.id
+      ? !activeIds.value.includes(sourceId)
+      : !sources.value.some((s) => s.id === sourceId))) return;
     lightbox.value = { sourceId, item, fullUrl, index, total: list.length };
   }
 
