@@ -40,7 +40,27 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
   const settingsOpenId = ref(null);
 
   // Public playback shares the renderer, but never enters account settings.
-  const playable = computed(() => [monthlyQuakes, ...sources.value]);
+  const storyLayers = ref([]);
+  const playable = computed(() => [monthlyQuakes, ...sources.value, ...storyLayers.value]);
+  function setStoryLayers(layers) {
+    const old = new Set(storyLayers.value.map(s => s.id));
+    const items = {...itemsBySource.value};
+    for (const id of old) delete items[id];
+    storyLayers.value = layers.map(({name, items: rows}, index) => {
+      const id = 'event-story-' + index;
+      items[id] = rows.map(row => ({
+        id: row.id, title: row.title, timestampMs: row.at,
+        timestamp: new Date(row.at).toISOString(),
+        geometry: {type: 'Point', coordinates: [row.lon, row.lat]},
+        properties: {eventUrl: row.url},
+      })).sort((a,b) => a.timestampMs-b.timestampMs);
+      return {id, name, playerConfig: {renderStyle:'dot', persistence:'stay',
+        accentColor:['#68e1d1','#ffbd77','#b4a1ff','#fa8da4'][index%4],
+        cameraBehavior:'center'}};
+    });
+    itemsBySource.value = items;
+    activeIds.value = [...activeIds.value.filter(id => !old.has(id)), ...storyLayers.value.map(s=>s.id)];
+  }
   let monthlyRequest;
   const activeSources = computed(() =>
     playable.value.filter((s) => activeIds.value.includes(s.id)),
@@ -75,7 +95,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
       if (res.status === 401) {
         authenticated.value = false;
         sources.value = [];
-        activeIds.value = activeIds.value.filter(id => id === monthlyQuakes.id);
+        activeIds.value = activeIds.value.filter(id => id === monthlyQuakes.id || storyLayers.value.some(s => s.id === id));
         return;
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -307,6 +327,10 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
   }
 
   async function openLightbox(sourceId, item) {
+    if (storyLayers.value.some(s => s.id === sourceId)) {
+      worldClock.seek(item.timestampMs);
+      return;
+    }
     const src = playable.value.find((s) => s.id === sourceId);
     const list = itemsBySource.value[sourceId] || [];
     const index = list.findIndex((x) => x.id === item.id);
@@ -338,6 +362,7 @@ export const usePersonalSourcesStore = defineStore('arena-personal-sources', () 
     error,
     activeIds,
     activeSources,
+    setStoryLayers,
     hasActiveLayers,
     manifests,
     itemsBySource,

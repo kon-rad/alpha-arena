@@ -1,3 +1,4 @@
+import { EVENT_STORIES_SCHEMA_SQL } from './eventStoriesSchema.js';
 import { createHash } from 'node:crypto';
 import { ACCOUNT_SCHEMA_SQL } from './accountSchema.js';
 import { MARKETPLACE_CREDITS_SCHEMA_SQL } from './marketplaceCreditsSchema.js';
@@ -10,6 +11,11 @@ export const migrations = Object.freeze([
     version: 2,
     name: 'marketplace_credits',
     sql: MARKETPLACE_CREDITS_SCHEMA_SQL,
+  }),
+  Object.freeze({
+    version: 3,
+    name: 'event_stories',
+    sql: EVENT_STORIES_SCHEMA_SQL,
   }),
 ]);
 const checksum = (sql) => createHash('sha256').update(sql).digest('hex');
