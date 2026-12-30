@@ -1,4 +1,5 @@
 <script setup>
+import { monthlyQuakes } from '../../../arena/monthlyQuakes.js';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { t } from '../../../i18n/index.js';
 import { usePersonalSourcesStore } from '../../stores/personalSources.js';
@@ -8,6 +9,7 @@ const store = usePersonalSourcesStore();
 const splatsStore = useSplatsStore();
 const box = computed(() => store.lightbox);
 
+const isQuake = computed(() => box.value?.sourceId === monthlyQuakes.id);
 const isVideo = computed(() => box.value?.item?.media?.type === 'video');
 const isSplat = computed(() => box.value?.item?.media?.type === 'splat');
 
@@ -58,7 +60,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
 <template>
   <div v-if="box" class="aa-lightbox" role="dialog" aria-modal="true" @click.self="store.closeLightbox()">
-    <div class="aa-lightbox__card">
+    <div class="aa-lightbox__card" :class="{ 'aa-quake': isQuake }">
       <header class="aa-lightbox__head">
         <div>
           <strong>{{ box.item.title || box.item.placeName || t('Personal Media') }}</strong>
@@ -72,7 +74,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         </div>
       </header>
 
-      <div class="aa-lightbox__media">
+      <div v-if="isQuake" class="aa-lightbox__foot">
+        <p>{{ box.item.caption }} · {{ new Date(box.item.timestampMs).toUTCString() }}</p>
+        <a v-if="box.item.properties.eventUrl" :href="box.item.properties.eventUrl" target="_blank" rel="noopener noreferrer">USGS event report ↗</a>
+      </div>
+      <div v-else class="aa-lightbox__media">
         <div v-if="isSplat && box.fullUrl" class="aa-lightbox__splat">
           <p>{{ t('3D Gaussian Splat Asset') }} ({{ (box.item.media?.format || 'spz').toUpperCase() }})</p>
           <div class="aa-lightbox__splat-btns">
@@ -89,7 +95,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         <div v-else class="aa-lightbox__empty">{{ t('No media preview available') }}</div>
       </div>
 
-      <footer v-if="box.item.caption || box.item.placeName" class="aa-lightbox__foot">
+      <footer v-if="!isQuake && (box.item.caption || box.item.placeName)" class="aa-lightbox__foot">
         <p v-if="box.item.caption">{{ box.item.caption }}</p>
         <small v-if="box.item.placeName">{{ box.item.placeName }}</small>
       </footer>
@@ -177,4 +183,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 }
 .aa-lightbox__foot p { margin: 0 0 4px; }
 .aa-lightbox__foot small { color: var(--aa-text-secondary, #92aab5); }
+.aa-lightbox__card.aa-quake { width: min(540px, 95vw); }
+.aa-quake a { color: #7dd3fc; }
 </style>
