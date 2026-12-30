@@ -46,6 +46,7 @@ try {
   await build({
     entryPoints: {
       api: path.join(web, 'server/arena/api.js'),
+      'reconcile-deposits': path.join(web, 'server/arena/reconcileDeposits.js'),
       compute: path.join(web, 'server/arena/compute.js'),
     },
     bundle: true,
