@@ -1,0 +1,18 @@
+[Unit]
+Description=AlphaArena Base Sepolia finalized deposits
+After=network-online.target
+
+[Service]
+DynamicUser=true
+EnvironmentFile=/etc/alphaarena/runtime.env
+ExecStart=/usr/bin/env node /opt/alphaarena/current/reconcile-deposits.mjs
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

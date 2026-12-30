@@ -20,3 +20,11 @@ For a contract build and deployment through M4, run `deploy/argo-prod/publish.sh
 To deploy the application through M4 without repeating the contract build, run `deploy/argo-prod/publish.sh --via-m4` from the build checkout. The publisher streams the release through one noninteractive SSH connection to M4. M4 verifies the digest, then opens one SSH connection to argo-prod using its own trusted host alias and deployment identity. Both hosts must already have the matching SSH host keys. Each invocation makes one connection attempt per hop. The M4 only needs Bash, SSH, tar and shasum. It does not need source files, a chain signer or a copy of the production API credentials.
 
 The runtime accepts signed-in calls according to `ARENA_CALL_BILLING` in /etc/alphaarena/runtime.env. Set it to `free` for an explicit preview or configure the complete `x402` deployment. An unset mode disables call creation. Keep facilitator, Venice reserve and provider credentials in the server environment. The operator-only compute commands are bundled as /opt/alphaarena/current/compute.mjs. Use the service's state directory and identity for ledger access.
+
+## Base Sepolia deposits
+
+The release includes an opt-in alphaarena-deposits.service. The publisher leaves it disabled. Require account migrations 001 and 002, a verified DataMarketplaceVault deployment on chain 84532, its deployment block, and a trusted HTTPS RPC supporting finalized blocks and historical calls. Configure DATABASE_URL, BASE_SEPOLIA_RPC_URL, ARENA_BASE_DEPLOYMENT_BLOCK, ARENA_BASE_VAULT_ADDRESS and ARENA_BASE_TREASURY_ADDRESS in the protected service environment. Use the canonical Base Sepolia USDC contract. Never provision a signer on the API host.
+
+The service checks the chain, token and treasury before processing finalized CreditsDeposited events. It credits the wallet owner using transaction hash and log index. Unregistered wallets trigger hourly replay. Restarts scan from deployment and the ledger deduplicates transfers. Verify a test deposit, restart and check the same balance before enabling checkout. A quote is optional and cannot be inferred from this event.
+
+Run npm run build followed by npm run qa:add-layer from web to test private API layers with isolated accounts in Chrome. The browser test requires no network services or wallet keys.
